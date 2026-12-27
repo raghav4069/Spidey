@@ -44,7 +44,7 @@ function damageAvatar(amount,reason){
  if(simState.failed||simState.health<=0)return;
  simState.health=Math.max(0,simState.health-amount);
  announce('JARVIS alert. Fictional avatar integrity reduced by '+amount+' percent. Current avatar integrity '+Math.round(simState.health)+' percent. '+reason+'.');
- if(simState.health<=0){simState.failed=true;$('#suitState').textContent='SIMULATION FAILED';$('#systemLine').textContent='AVATAR INTEGRITY 0% — SIMULATION PAUSED';$('#avatarStage')?.classList.add('alert');$('#scannerStage')?.classList.add('alert');announce('JARVIS: Simulation failed. Avatar integrity is zero. Activate Healing Mode to restore the fictional avatar.');}
+ if(simState.health<=0&&!(simState.active==='Hyper Power'&&(simState.elapsed['Hyper Power']||0)<600000)){simState.failed=true;$('#suitState').textContent='SIMULATION FAILED';$('#systemLine').textContent='AVATAR INTEGRITY 0% — SIMULATION PAUSED';$('#avatarStage')?.classList.add('alert');$('#scannerStage')?.classList.add('alert');announce('JARVIS: Simulation failed. Avatar integrity is zero. Activate Healing Mode to restore the fictional avatar.');}
  renderIntegrity();saveSim();
 }
 function simTick(){

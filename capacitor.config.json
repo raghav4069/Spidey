@@ -1,0 +1,6 @@
+{
+  "appId": "com.raghav.spidey",
+  "appName": "SPIDEY AI",
+  "webDir": "public",
+  "bundledWebRuntime": false
+}

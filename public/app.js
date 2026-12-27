@@ -6,7 +6,25 @@ const cfg={voice:true,sound:true,reduced:false,rate:1};
 function logEvent(t){const stamp=new Date().toLocaleTimeString();events.unshift({stamp,t});events.splice(35);renderEvents()}
 function renderEvents(){const el=$('#eventHistory');if(el)el.innerHTML=events.map(x=>'<div class="historyitem"><time>'+x.stamp+'</time><span>'+esc(x.t)+'</span></div>').join('')||'<p class="muted">No activity yet.</p>'}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function say(t){if(!cfg.voice||!('speechSynthesis'in window))return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.rate=cfg.rate;u.pitch=.94;speechSynthesis.speak(u)}
+let ttsVoices=[];let ttsReady=false;
+function loadTtsVoices(){if(!('speechSynthesis'in window))return;ttsVoices=speechSynthesis.getVoices()||[];ttsReady=ttsVoices.length>0}
+if('speechSynthesis'in window){loadTtsVoices();speechSynthesis.onvoiceschanged=loadTtsVoices}
+function say(t){
+ if(!cfg.voice)return;
+ if(!('speechSynthesis'in window)||!('SpeechSynthesisUtterance'in window)){const s=$('#aiStatus');if(s)s.textContent='Text-to-speech is unavailable in this Android WebView. Check Android Text-to-speech settings.';return}
+ const synth=window.speechSynthesis;
+ try{
+  synth.cancel();synth.resume();loadTtsVoices();
+  const u=new SpeechSynthesisUtterance(String(t));u.lang='en-IN';u.rate=cfg.rate;u.pitch=.94;u.volume=1;
+  const voice=ttsVoices.find(v=>/^en-IN$/i.test(v.lang))||ttsVoices.find(v=>/^en-(GB|US)$/i.test(v.lang))||ttsVoices.find(v=>/^en/i.test(v.lang));
+  if(voice)u.voice=voice;
+  u.onstart=()=>{const s=$('#aiStatus');if(s)s.textContent='JARVIS speaking'+(voice?' • '+voice.name:'')+'. Audio follows your Android output route.'};
+  u.onend=()=>{const s=$('#aiStatus');if(s)s.textContent='JARVIS voice ready.'};
+  u.onerror=e=>{const s=$('#aiStatus');if(s)s.textContent='JARVIS speech error: '+(e.error||'unknown')+'. Check Android Text-to-speech output and headset media audio.';logEvent('Speech output error: '+(e.error||'unknown'))};
+  synth.speak(u);
+  setTimeout(()=>{if(synth.paused||synth.pending)synth.resume()},250);
+ }catch(e){const s=$('#aiStatus');if(s)s.textContent='Unable to start JARVIS speech: '+(e.message||'unknown error')}
+}
 function tone(freq=520,duration=.12){if(!cfg.sound)return;try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;const c=new C(),o=c.createOscillator(),g=c.createGain();o.frequency.value=freq;o.type='sine';g.gain.setValueAtTime(.045,c.currentTime);g.gain.exponentialRampToValueAtTime(.001,c.currentTime+duration);o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+duration);o.onended=()=>c.close()}catch{}}
 function addMsg(who,t){const p=document.createElement('p');p.className='msg '+who;p.textContent=(who==='bot'?'SPIDEY: ':'YOU: ')+t;$('#log')?.append(p);if($('#log'))$('#log').scrollTop=$('#log').scrollHeight}
 function announce(t){addMsg('bot',t);say(t);logEvent(t)}
@@ -51,7 +69,7 @@ $('#listen').onclick=async()=>{
 };
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&listening)stopListen()});window.addEventListener('pagehide',stopListen);
 $('#power').oninput=e=>{setPower(e.target.value,true)};$('#power2').oninput=e=>{setPower(e.target.value,true)};$('#apply').onclick=()=>setPower(power);$('#apply2').onclick=()=>setPower(power);$$('[data-step]').forEach(b=>b.onclick=()=>setPower(power+(+b.dataset.step)));$$('[data-mode]').forEach(b=>b.onclick=()=>setMode(b.dataset.mode));$$('[data-action]').forEach(b=>b.onclick=()=>action(b.dataset.action));$$('#nav button').forEach(b=>b.onclick=()=>navigate(b.dataset.page));$('#report').onclick=report;$('#report2').onclick=report;$('#clearLog').onclick=()=>{$('#eventHistory').innerHTML='';events.length=0;renderEvents()};$('#chatForm').onsubmit=e=>{e.preventDefault();const v=$('#chatInput').value.trim();if(v){$('#chatInput').value='';command(v)}};
-$('#voiceReply').onchange=e=>cfg.voice=e.target.checked;$('#soundFx').onchange=e=>cfg.sound=e.target.checked;$('#reducedMotion').onchange=e=>{cfg.reduced=e.target.checked;document.body.classList.toggle('reduced',cfg.reduced)};$('#speechRate').oninput=e=>cfg.rate=+e.target.value;$('#testSound').onclick=()=>tone(660,.25);$('#resetApp').onclick=()=>{clearInterval(hyperTimer);clearInterval(cooldownTimer);clearInterval(activeTimer);hyperEnds=cooldownEnds=activeEnds=0;webs=8;shield=100;setMode('Healing',true);$('#webValue').textContent='8 / 8';$('#shieldValue').textContent='100%';$('#coolValue').textContent='Ready';$('#modeTimer').textContent='READY';$('#modeTimer2').textContent='READY';announce('Simulation reset to default settings.')};
+$('#voiceReply').onchange=e=>cfg.voice=e.target.checked;$('#soundFx').onchange=e=>cfg.sound=e.target.checked;$('#reducedMotion').onchange=e=>{cfg.reduced=e.target.checked;document.body.classList.toggle('reduced',cfg.reduced)};$('#speechRate').oninput=e=>cfg.rate=+e.target.value;$('#testSound').onclick=()=>tone(660,.25);$('#testVoice').onclick=()=>{if(!cfg.voice){cfg.voice=true;$('#voiceReply').checked=true}say('JARVIS voice test. If you can hear this in your connected headset, audio output is working.');};$('#resetApp').onclick=()=>{clearInterval(hyperTimer);clearInterval(cooldownTimer);clearInterval(activeTimer);hyperEnds=cooldownEnds=activeEnds=0;webs=8;shield=100;setMode('Healing',true);$('#webValue').textContent='8 / 8';$('#shieldValue').textContent='100%';$('#coolValue').textContent='Ready';$('#modeTimer').textContent='READY';$('#modeTimer2').textContent='READY';announce('Simulation reset to default settings.')};
 
 /* Persistent fictional avatar-integrity simulation */
 const integrityStoreKey='spidey-avatar-sim-v1';

@@ -9,6 +9,7 @@
 .veins{stroke:#48aaff}
 .organs .lung{fill:#35d98b55;stroke:#75ffb5;stroke-width:2}
 .organs .heart{fill:#ff426d;stroke:#ff9aae;stroke-width:2;transform-origin:160px 190px;animation:heartPulse 1.15s ease-in-out infinite}
+.organs .heart-vessel{fill:none;stroke:#ff9aae;stroke-width:4;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 3px #ff426d)}
 .organs .liver{fill:#d88945;stroke:#ffc17b;stroke-width:1.5}
 .organs .stomach{fill:#a5e96b;stroke:#d6ff9a;stroke-width:1.5}
 .organs .kidney{fill:#e86d86;stroke:#ffb2c0;stroke-width:1.5}

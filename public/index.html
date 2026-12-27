@@ -10,7 +10,7 @@
  <linearGradient id="bodyGlow" x1="0" x2="1"><stop stop-color="#29ff9a" stop-opacity=".12"/><stop offset=".5" stop-color="#8bffc6" stop-opacity=".3"/><stop offset="1" stop-color="#21d987" stop-opacity=".1"/></linearGradient>
 </defs>
 <g class="body-outline" filter="url(#glow)" fill="url(#bodyGlow)" stroke="#73ffb5" stroke-width="2.2">
- <path d="M137 38 Q160 20 183 38 L190 76 Q211 82 231 99 L253 178 L232 186 L210 132 L207 213 Q228 251 221 304 L211 382 L198 526 L169 526 L160 390 L151 526 L122 526 L109 382 L99 304 Q92 251 113 213 L110 132 L88 186 L67 178 L89 99 Q109 82 130 76Z"/>
+ <path d="M137 38 Q160 20 183 38 L190 76 Q214 78 235 98 L258 178 L236 188 L211 130 L211 222 Q218 252 215 292 L210 376 L198 526 L169 526 L160 390 L151 526 L122 526 L110 376 L105 292 Q102 252 109 222 L109 130 L84 188 L62 178 L85 98 Q106 78 130 76Z"/>
  <ellipse cx="160" cy="48" rx="27" ry="34"/>
  <path d="M130 78 Q160 91 190 78 M113 213 Q160 232 207 213 M99 304 Q160 321 221 304 M110 132 L91 202 M210 132 L229 202" fill="none"/>
 </g>
@@ -25,13 +25,13 @@
 </g>
 <g class="organs" filter="url(#glow)">
  <path class="lung" d="M143 151 Q119 135 115 174 L119 220 Q137 232 151 207 L151 164Z M177 151 Q201 135 205 174 L201 220 Q183 232 169 207 L169 164Z"/>
- <path class="heart" d="M160 174 C143 154 126 177 139 194 L160 218 L181 194 C194 177 177 154 160 174Z"/>
+ <path class="heart" d="M159 174 C151 162 136 160 128 171 C116 187 130 204 145 217 C153 224 163 232 169 237 C176 225 190 209 197 194 C205 176 192 164 180 165 C171 165 165 171 159 180 C157 178 158 176 159 174Z"/><path class="heart-vessel" d="M158 177 C151 166 151 153 158 146 C165 139 176 143 176 153 L176 166 M165 167 C165 153 174 146 184 149 C192 152 190 163 186 170 M151 174 C143 163 132 158 126 164" />
  <path class="liver" d="M119 229 Q147 215 160 234 L155 260 Q129 269 116 250Z"/>
  <path class="stomach" d="M171 229 Q193 222 188 247 Q184 270 165 263 Q154 252 171 229Z"/>
  <path class="kidney" d="M127 278 Q111 273 112 295 Q117 313 132 303Z M193 278 Q209 273 208 295 Q203 313 188 303Z"/>
  <path class="intestine" d="M139 274 Q160 266 181 274 L184 318 Q160 333 136 318Z"/>
 </g>
-<g class="organ-labels" fill="#caffdf" font-size="9" font-family="system-ui"><text x="193" y="190">HEART</text><text x="209" y="151">LUNGS</text><text x="194" y="245">STOMACH</text><text x="198" y="292">KIDNEYS</text></g>
+<g class="organ-labels" fill="#caffdf" font-size="9" font-family="system-ui"><text x="205" y="205">HEART</text><text x="210" y="151">LUNGS</text><text x="194" y="250">STOMACH</text><text x="198" y="292">KIDNEYS</text></g>
 </svg><span class="scanline"></span><div class="scanlabel" id="scanLabel">HOLOGRAM READY</div></div><div class="zones"><span>HEAD · <b>NORMAL</b></span><span>CORE · <b>STABLE</b></span><span>ARMS · <b>READY</b></span><span>LEGS · <b>READY</b></span></div><p class="disclaimer">Fictional anatomy hologram. All organs and readings are simulated; no real body sensors are connected.</p><div class="row"><button class="primary" data-action="scan">Run avatar scan</button><button class="tiny" data-action="sense">Spider sense</button></div></div>
 <div class="rightcol"><div class="panel status"><div class="paneltop"><span>SUIT STATUS</span><span class="pill green" id="suitState">STABLE</span></div><div class="metric"><div><small>VIRTUAL POWER</small><strong id="powerText">50%</strong><small id="powerLabel">BALANCED OUTPUT</small></div><div class="ring" id="ring"><span id="ringText">50</span></div></div><input id="power" type="range" min="0" max="100" value="50"><div class="row"><button class="tiny" data-step="-10">−10</button><button class="tiny" data-step="-1">−1</button><button class="tiny" data-step="1">+1</button><button class="tiny" data-step="10">+10</button></div><div class="row"><button class="primary" id="apply">Apply power level</button></div></div>
 <div class="panel mode"><div class="paneltop"><span>ACTIVE MODE</span><span class="pill" id="modeTag">HEALING</span></div><h2 id="modeName">Healing Mode</h2><p id="modeDesc">Recovery effects enabled • 50% virtual power</p><div class="modes"><button data-mode="Healing">✚ Healing</button><button data-mode="Medium Mode">◈ Medium</button><button data-mode="Extreme Healing">◌ Extreme healing</button><button data-mode="Lower Power">↓ Lower power</button><button data-mode="Higher Power">↑ Higher power</button><button data-mode="Hyper Power">✦ Hyper power</button></div><div class="timerline"><span id="timerLabel">MODE TIMER</span><b id="modeTimer">READY</b></div></div>
@@ -46,7 +46,7 @@
  <linearGradient id="bodyGlow" x1="0" x2="1"><stop stop-color="#29ff9a" stop-opacity=".12"/><stop offset=".5" stop-color="#8bffc6" stop-opacity=".3"/><stop offset="1" stop-color="#21d987" stop-opacity=".1"/></linearGradient>
 </defs>
 <g class="body-outline" filter="url(#glow)" fill="url(#bodyGlow)" stroke="#73ffb5" stroke-width="2.2">
- <path d="M137 38 Q160 20 183 38 L190 76 Q211 82 231 99 L253 178 L232 186 L210 132 L207 213 Q228 251 221 304 L211 382 L198 526 L169 526 L160 390 L151 526 L122 526 L109 382 L99 304 Q92 251 113 213 L110 132 L88 186 L67 178 L89 99 Q109 82 130 76Z"/>
+ <path d="M137 38 Q160 20 183 38 L190 76 Q214 78 235 98 L258 178 L236 188 L211 130 L211 222 Q218 252 215 292 L210 376 L198 526 L169 526 L160 390 L151 526 L122 526 L110 376 L105 292 Q102 252 109 222 L109 130 L84 188 L62 178 L85 98 Q106 78 130 76Z"/>
  <ellipse cx="160" cy="48" rx="27" ry="34"/>
  <path d="M130 78 Q160 91 190 78 M113 213 Q160 232 207 213 M99 304 Q160 321 221 304 M110 132 L91 202 M210 132 L229 202" fill="none"/>
 </g>
@@ -61,13 +61,13 @@
 </g>
 <g class="organs" filter="url(#glow)">
  <path class="lung" d="M143 151 Q119 135 115 174 L119 220 Q137 232 151 207 L151 164Z M177 151 Q201 135 205 174 L201 220 Q183 232 169 207 L169 164Z"/>
- <path class="heart" d="M160 174 C143 154 126 177 139 194 L160 218 L181 194 C194 177 177 154 160 174Z"/>
+ <path class="heart" d="M159 174 C151 162 136 160 128 171 C116 187 130 204 145 217 C153 224 163 232 169 237 C176 225 190 209 197 194 C205 176 192 164 180 165 C171 165 165 171 159 180 C157 178 158 176 159 174Z"/><path class="heart-vessel" d="M158 177 C151 166 151 153 158 146 C165 139 176 143 176 153 L176 166 M165 167 C165 153 174 146 184 149 C192 152 190 163 186 170 M151 174 C143 163 132 158 126 164" />
  <path class="liver" d="M119 229 Q147 215 160 234 L155 260 Q129 269 116 250Z"/>
  <path class="stomach" d="M171 229 Q193 222 188 247 Q184 270 165 263 Q154 252 171 229Z"/>
  <path class="kidney" d="M127 278 Q111 273 112 295 Q117 313 132 303Z M193 278 Q209 273 208 295 Q203 313 188 303Z"/>
  <path class="intestine" d="M139 274 Q160 266 181 274 L184 318 Q160 333 136 318Z"/>
 </g>
-<g class="organ-labels" fill="#caffdf" font-size="9" font-family="system-ui"><text x="193" y="190">HEART</text><text x="209" y="151">LUNGS</text><text x="194" y="245">STOMACH</text><text x="198" y="292">KIDNEYS</text></g>
+<g class="organ-labels" fill="#caffdf" font-size="9" font-family="system-ui"><text x="205" y="205">HEART</text><text x="210" y="151">LUNGS</text><text x="194" y="250">STOMACH</text><text x="198" y="292">KIDNEYS</text></g>
 </svg><span class="scanline"></span></div><button class="primary" data-action="scan">Start full scan</button><div class="scanresults" id="scanResults"><div>HEAD ZONE <b>READY</b></div><div>CORE ZONE <b>STABLE</b></div><div>LEFT ARM <b>READY</b></div><div>RIGHT ARM <b>READY</b></div><div>LEFT LEG <b>READY</b></div><div>RIGHT LEG <b>READY</b></div><div>SHIELD GRID <b>100%</b></div><div>ENERGY CELL <b>50%</b></div></div><p class="disclaimer">All anatomy scans, organs and percentages are fictional game effects, not health or physiological data.</p></div></section>
 <section class="page" id="page-reports"><div class="panel"><div class="paneltop"><span>MISSION REPORTS & EVENT LOG</span><button class="textbtn" id="clearLog">Clear log</button></div><button class="primary" id="report2">Generate new report</button><div id="reportHistory" class="history"></div><h3>System activity</h3><div id="eventHistory" class="history"></div></div></section>
 <section class="page" id="page-shortcuts"><div class="panel"><div class="paneltop"><span>VOICE COMMAND DIRECTORY</span><span class="pill blue">EN-IN</span></div><p class="muted">Start listening to use voice commands. Listening stops when SPIDEY is hidden or closed.</p><div class="shortcutgrid"><div><b>Power 50</b><small>Set virtual output to any number from 0–100</small></div><div><b>Healing mode</b><small>Switch to balanced recovery effects</small></div><div><b>Extreme healing</b><small>Pause suit simulation effects</small></div><div><b>Lower / Higher power</b><small>Change virtual output preset</small></div><div><b>Hyper mode</b><small>Start the five-minute game timer</small></div><div><b>Scan avatar / Body report</b><small>Generate fictional scan report</small></div><div><b>Show energy / Status</b><small>Read current virtual status</small></div><div><b>Spider sense</b><small>Trigger alert animation and sound</small></div><div><b>Web shooter</b><small>Play virtual web launch sequence</small></div><div><b>Shield / Boost</b><small>Trigger suit visual effects</small></div><div><b>Open dashboard / Open scanner</b><small>Navigate between screens</small></div><div><b>Stop everything</b><small>Stop listening, sound and active effects</small></div></div></div></section>

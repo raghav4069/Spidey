@@ -35,6 +35,8 @@ jobs:
       - name: Generate Android wrapper
         run: |
           npx cap add android
+          # Declare microphone permission in the generated Android app manifest.
+          sed -i '/<manifest/a\\    <uses-permission android:name="android.permission.RECORD_AUDIO" />' android/app/src/main/AndroidManifest.xml
           npx cap sync android
       - name: Build debug APK
         run: |

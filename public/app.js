@@ -28,5 +28,73 @@ $('#stop').onclick=stopListen;$('#listen').onclick=()=>{const SR=window.SpeechRe
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&listening)stopListen()});window.addEventListener('pagehide',stopListen);
 $('#power').oninput=e=>{setPower(e.target.value,true)};$('#power2').oninput=e=>{setPower(e.target.value,true)};$('#apply').onclick=()=>setPower(power);$('#apply2').onclick=()=>setPower(power);$$('[data-step]').forEach(b=>b.onclick=()=>setPower(power+(+b.dataset.step)));$$('[data-mode]').forEach(b=>b.onclick=()=>setMode(b.dataset.mode));$$('[data-action]').forEach(b=>b.onclick=()=>action(b.dataset.action));$$('#nav button').forEach(b=>b.onclick=()=>navigate(b.dataset.page));$('#report').onclick=report;$('#report2').onclick=report;$('#clearLog').onclick=()=>{$('#eventHistory').innerHTML='';events.length=0;renderEvents()};$('#chatForm').onsubmit=e=>{e.preventDefault();const v=$('#chatInput').value.trim();if(v){$('#chatInput').value='';command(v)}};
 $('#voiceReply').onchange=e=>cfg.voice=e.target.checked;$('#soundFx').onchange=e=>cfg.sound=e.target.checked;$('#reducedMotion').onchange=e=>{cfg.reduced=e.target.checked;document.body.classList.toggle('reduced',cfg.reduced)};$('#speechRate').oninput=e=>cfg.rate=+e.target.value;$('#testSound').onclick=()=>tone(660,.25);$('#resetApp').onclick=()=>{clearInterval(hyperTimer);clearInterval(cooldownTimer);clearInterval(activeTimer);hyperEnds=cooldownEnds=activeEnds=0;webs=8;shield=100;setMode('Healing',true);$('#webValue').textContent='8 / 8';$('#shieldValue').textContent='100%';$('#coolValue').textContent='Ready';$('#modeTimer').textContent='READY';$('#modeTimer2').textContent='READY';announce('Simulation reset to default settings.')};
+
+/* Persistent fictional avatar-integrity simulation */
+const integrityStoreKey='spidey-avatar-sim-v1';
+let simState={health:100,elapsed:{'Hyper Power':0,'Medium Mode':0,'Lower Power':0,'Healing':0,'Extreme Healing':0},active:'Healing',healFrom:100,healAnnounced:false,failed:false,last:Date.now()};
+try{const saved=JSON.parse(localStorage.getItem(integrityStoreKey)||'null');if(saved&&typeof saved.health==='number'){simState={...simState,...saved,elapsed:{...simState.elapsed,...saved.elapsed},last:Date.now()}}}catch{}
+function saveSim(){try{localStorage.setItem(integrityStoreKey,JSON.stringify(simState))}catch{}}
+function renderIntegrity(){
+ const n=Math.max(0,Math.min(100,Math.round(simState.health)));
+ ['#integrityValue','#integrityValue2'].forEach(s=>{const e=$(s);if(e)e.textContent=n+'%'});
+ ['#integrityFill','#integrityFill2'].forEach(s=>{const e=$(s);if(e)e.style.width=n+'%'});
+ ['#integrityBar','#integrityBar2'].forEach(s=>{const e=$(s);if(e)e.setAttribute('aria-valuenow',String(n))});
+}
+function damageAvatar(amount,reason){
+ if(simState.failed||simState.health<=0)return;
+ simState.health=Math.max(0,simState.health-amount);
+ announce('JARVIS alert. Fictional avatar integrity reduced by '+amount+' percent. Current avatar integrity '+Math.round(simState.health)+' percent. '+reason+'.');
+ if(simState.health<=0){simState.failed=true;$('#suitState').textContent='SIMULATION FAILED';$('#systemLine').textContent='AVATAR INTEGRITY 0% — SIMULATION PAUSED';$('#avatarStage')?.classList.add('alert');$('#scannerStage')?.classList.add('alert');announce('JARVIS: Simulation failed. Avatar integrity is zero. Activate Healing Mode to restore the fictional avatar.');}
+ renderIntegrity();saveSim();
+}
+function simTick(){
+ const now=Date.now(),dt=Math.max(0,Math.min(2000,now-simState.last));simState.last=now;
+ const m=simState.active;
+ if(['Hyper Power','Medium Mode','Lower Power'].includes(m)&&!simState.failed){
+  simState.elapsed[m]=(simState.elapsed[m]||0)+dt;
+  const t=simState.elapsed[m];
+  if(m==='Hyper Power'){
+   if(t>=300000){const steps=Math.floor((t-300000)/60000)+1;const done=simState.hyperDamageSteps||0;if(steps>done){simState.hyperDamageSteps=steps;damageAvatar(25,'Hyper Power overload effect');}}
+   if(t>=600000&&!simState.failed){simState.failed=true;$('#suitState').textContent='SIMULATION FAILED';$('#systemLine').textContent='HYPER SEQUENCE LIMIT REACHED';announce('JARVIS: Hyper sequence limit reached. Simulation paused. Use Healing Mode to recover the avatar.');}
+   $('#modeTimer').textContent=t<300000?'HYPER '+timerText(300000-t):'OVERLOAD '+timerText(Math.max(0,600000-t));
+   if($('#modeTimer2'))$('#modeTimer2').textContent=$('#modeTimer').textContent;
+  }else{
+   const interval=m==='Medium Mode'?300000:60000,loss=m==='Medium Mode'?15:45;
+   const steps=Math.floor(t/interval),key=m==='Medium Mode'?'mediumDamageSteps':'lowerDamageSteps',done=simState[key]||0;
+   if(steps>done){simState[key]=steps;damageAvatar(loss,(m==='Medium Mode'?'Medium Mode':'Lower Power')+' simulation strain');}
+   const left=interval-(t%interval);$('#modeTimer').textContent=timerText(left);if($('#modeTimer2'))$('#modeTimer2').textContent=timerText(left);
+  }
+ }else if(m==='Healing'||m==='Extreme Healing'){
+  const duration=m==='Healing'?1800000:600000;
+  simState.elapsed[m]=(simState.elapsed[m]||0)+dt;
+  const t=Math.min(duration,simState.elapsed[m]),progress=t/duration;
+  simState.health=Math.min(100,simState.healFrom+(100-simState.healFrom)*progress);
+  if(progress>=.5&&!simState.healAnnounced){simState.healAnnounced=true;announce('50% healing done. Avatar integrity '+Math.round(simState.health)+' percent.');}
+  if(t>=duration){simState.health=100;simState.failed=false;simState.healAnnounced=false;simState.elapsed[m]=0;simState.healFrom=100;announce('100% healing done. Avatar integrity restored to 100 percent.');$('#suitState').textContent='FULLY RESTORED';$('#systemLine').textContent='AVATAR INTEGRITY 100%';}
+  $('#modeTimer').textContent=t>=duration?'COMPLETE':timerText(duration-t);if($('#modeTimer2'))$('#modeTimer2').textContent=$('#modeTimer').textContent;
+  renderIntegrity();
+ }
+ saveSim();
+}
+function setMode(m,quiet=false){
+ if(m==='Hyper Power'&&cooldownEnds>Date.now()){announce('Hyper mode is cooling down. Please wait.');return}
+ if(m==='Healing'||m==='Extreme Healing'){simState.healFrom=simState.health;simState.healAnnounced=false;}
+ mode=m;simState.active=m;simState.last=Date.now();saveSim();
+ const map={'Healing':['Avatar recovery • 30 minutes',50],'Medium Mode':['Avatar integrity drain • every 5 minutes',50],'Extreme Healing':['Extreme avatar recovery • 10 minutes',0],'Lower Power':['Avatar integrity drain • every 1 minute',25],'Higher Power':['Enhanced suit simulation',75],'Hyper Power':['Hyper sequence • 5-minute threshold, 10-minute limit',100]};
+ $('#modeName').textContent=m;$('#modeTag').textContent=m.toUpperCase();$('#modeDesc').textContent=map[m][0];$('#suitState').textContent=simState.failed?'SIMULATION FAILED':m==='Hyper Power'?'HYPER':(m.includes('Healing')?'RECOVERY':'STABLE');
+ setPower(map[m][1],true);$('#avatarStage')?.classList.toggle('hyper',m==='Hyper Power');
+ $('#timerLabel').textContent='PERSISTENT MODE TIMER';
+ if(m==='Hyper Power'){$('#modeTimer').textContent=timerText(Math.max(0,300000-(simState.elapsed[m]||0)));}
+ else if(m==='Medium Mode')$('#modeTimer').textContent=timerText(300000-((simState.elapsed[m]||0)%300000));
+ else if(m==='Lower Power')$('#modeTimer').textContent=timerText(60000-((simState.elapsed[m]||0)%60000));
+ else if(m==='Healing'||m==='Extreme Healing')$('#modeTimer').textContent=timerText((m==='Healing'?1800000:600000)-(simState.elapsed[m]||0));
+ else $('#modeTimer').textContent='ACTIVE';
+ if($('#modeTimer2'))$('#modeTimer2').textContent=$('#modeTimer').textContent;
+ if(!quiet)announce(m+' activated. Previous mode progress and avatar damage are retained.');
+ renderIntegrity();tickTimers();
+}
+setInterval(simTick,1000);
+
 logEvent('SPIDEY command centre initialized');renderEvents();
+renderIntegrity();
 })();

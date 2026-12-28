@@ -142,7 +142,7 @@ let thermalHeat=20,overload=0,recentModeChanges=[],lastRapidAlarm=0,thermalAlarm
 try{const ts=JSON.parse(localStorage.getItem(thermalKey)||'null');if(ts){thermalHeat=Math.max(0,Math.min(100,Number(ts.heat)||20));overload=Math.max(0,Math.min(100,Number(ts.load)||0));}}catch{}
 function saveThermals(){try{localStorage.setItem(thermalKey,JSON.stringify({heat:thermalHeat,load:overload}))}catch{}}
 function renderThermals(){
- const heat=Math.round(thermalHeat),load=Math.round(Math.max(overload,power*.58));
+ const heat=Math.round(thermalHeat),load=Math.round(Math.max(overload,power*.82+(mode==='Hyper Power'?16:0)));
  const h=$('#suitHeatValue'),hf=$('#suitHeatFill'),l=$('#overloadValue'),lf=$('#overloadFill'),st=$('#thermalStatus'),banner=$('#alarmBanner');
  if(h)h.textContent=heat+'%';if(hf)hf.style.width=heat+'%';if(l)l.textContent=Math.round(load)+'%';if(lf)lf.style.width=load+'%';
  document.body.classList.toggle('thermal-warning',heat>=65||load>=78);
@@ -171,11 +171,11 @@ function thermalTick(){
  const dt=1;
  thermalHeat=Math.max(18,Math.min(100,thermalHeat-(mode==='Hyper Power'?.015:.11)+(mode==='Hyper Power'?.09:0)+(power>80?.025:0)));
  overload=Math.max(0,overload-.42);
- const load=Math.max(overload,power*.58);
+ const load=Math.max(overload,power*.82+(mode==='Hyper Power'?16:0));
  if(thermalHeat>=88&&thermalAlarm<2){thermalAlarm=2;tone(180,.35);announce('Critical suit overheat warning. Cooling systems engaged. Hyper Power will remain unavailable until the suit cools.');}
  else if(thermalHeat>=65&&thermalAlarm<1){thermalAlarm=1;tone(340,.2);announce('Thermal warning. Suit heat is rising. Reduce output or switch to a cooling mode.');}
- if(load>=94&&overloadAlarm<1){overloadAlarm=1;tone(210,.3);announce('Power overload alarm. Reduce virtual suit output.');}
- if(thermalHeat<54)thermalAlarm=0;if(load<72)overloadAlarm=0;
+ if(load>=94&&overloadAlarm<2){overloadAlarm=2;tone(210,.3);announce('Critical power overload alarm. Reduce virtual suit output now.');}else if(load>=80&&overloadAlarm<1){overloadAlarm=1;tone(300,.2);announce('Power load warning. Suit output is high. Monitor the overload gauge.');}
+ if(thermalHeat<54)thermalAlarm=0;if(load<68)overloadAlarm=0;
  saveThermals();renderThermals();
 }
 function setMode(m,quiet=false){

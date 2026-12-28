@@ -93,7 +93,7 @@ const integrityStoreKey='spidey-avatar-sim-v1';
 let simState={health:100,elapsed:{'Hyper Power':0,'Medium Mode':0,'Lower Power':0,'Healing':0,'Extreme Healing':0},active:'Healing',healFrom:100,healAnnounced:false,failed:false,hyperUses:0,heartFailed:false,hyperMilestones:0,last:Date.now()};
 try{const saved=JSON.parse(localStorage.getItem(integrityStoreKey)||'null');if(saved&&typeof saved.health==='number'){simState={...simState,...saved,elapsed:{...simState.elapsed,...saved.elapsed},last:Date.now()}}}catch{}
 function saveSim(){try{localStorage.setItem(integrityStoreKey,JSON.stringify(simState))}catch{}}
-function updateHeartMonitor(){const u=$('#hyperUseCount');if(u)u.textContent=(simState.hyperUses||0)+' / 10';const s=$('#heartState');if(s)s.textContent=simState.heartFailed?'VIRTUAL HEART FAILURE':'SIMULATED NORMAL';const st=$('#heartMonitorStatus');if(st)st.textContent=simState.heartFailed?'SIMULATION ALERT':'SYSTEM STABLE';const im=$('#heartModelImage');if(im)im.classList.toggle('heart-failed',!!simState.heartFailed);}
+function updateHeartMonitor(){const u=$('#hyperUseCount');if(u)u.textContent=(simState.hyperUses||0)+' / 10';const s=$('#heartState');if(s)s.textContent=simState.heartFailed?'VIRTUAL HEART FAILURE':'SIMULATED NORMAL';const st=$('#heartMonitorStatus');if(st)st.textContent=simState.heartFailed?'SIMULATION ALERT':'SYSTEM STABLE';const im=$('#heartModelCanvas');if(im)im.classList.toggle('heart-failed',!!simState.heartFailed);}
 function renderIntegrity(){
  const n=Math.max(0,Math.min(100,Math.round(simState.health)));
  ['#integrityValue','#integrityValue2'].forEach(s=>{const e=$(s);if(e)e.textContent=n+'%'});
@@ -153,8 +153,8 @@ function renderThermals(){
 function recordModeSwitch(nextMode){
  const now=Date.now();recentModeChanges=recentModeChanges.filter(t=>now-t<12000);recentModeChanges.push(now);
  const rapid=recentModeChanges.length>=3;
- thermalHeat=Math.min(100,thermalHeat+(rapid?19:7)+(nextMode==='Hyper Power'?10:0));
- overload=Math.min(100,overload+(rapid?27:7)+(nextMode==='Hyper Power'?12:0));
+ thermalHeat=Math.min(100,thermalHeat+(rapid?45:11)+(nextMode==='Hyper Power'?10:0));
+ overload=Math.min(100,overload+(rapid?40:15)+(nextMode==='Hyper Power'?12:0));
  if(rapid&&now-lastRapidAlarm>9000){
   lastRapidAlarm=now;thermalAlarm=Math.max(thermalAlarm,1);
   announce('Did we just change the mode? Rapid mode switching is heating the suit. Cooling systems are engaging. This is a fictional game warning.');

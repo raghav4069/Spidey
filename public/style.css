@@ -78,3 +78,17 @@ button:active{transform:scale(.98)}
 .heart-stat b#hyperHeartStatus{color:#ffadbd;font-size:10px}#heartModelCanvas{filter:drop-shadow(0 0 24px #ff4d7655)}
 @media(max-width:900px){.system-tile-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.anatomy-organ-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:520px){.system-tile-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.anatomy-organ-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#voiceChoice{max-width:58%;min-width:120px}.figure-wrap{height:390px}}
+
+.ai-orb.speaking .orbcore{animation:jarvis-core-pulse .62s ease-in-out infinite alternate;box-shadow:0 0 20px #46d8ff,0 0 45px #42d4ff99,0 0 78px #38b9ff55}
+.ai-orb.speaking:before,.ai-orb.speaking:after{animation:jarvis-ring-pulse 1s ease-out infinite;border-color:#65e7ff;opacity:.9}
+.ai-orb:before,.ai-orb:after{content:"";position:absolute;inset:7%;border:1px solid #50cfff55;border-radius:50%;pointer-events:none}
+.ai-orb:after{inset:-6%;opacity:.35}
+@keyframes jarvis-core-pulse{from{transform:scale(.94);filter:brightness(1)}to{transform:scale(1.12);filter:brightness(1.45)}}
+@keyframes jarvis-ring-pulse{0%{transform:scale(.88);opacity:.8}100%{transform:scale(1.3);opacity:0}}
+.bilingual-command-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;max-height:540px;overflow:auto}
+.bilingual-command-grid>div{border:1px solid #8bcaff22;border-radius:10px;padding:9px;background:#ffffff06}
+.bilingual-command-grid b{display:block;color:#d9edff;font-size:10px;margin-bottom:4px}
+.bilingual-command-grid small{display:block;color:#95b9d7;font-size:10px;line-height:1.45}
+.speech-language{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:12px 0;color:#b8d0e9;font-size:12px}
+.speech-language select{background:#0b1930;color:#e6f2ff;border:1px solid #8bcaff55;border-radius:9px;padding:8px}
+@media(max-width:520px){.bilingual-command-grid{grid-template-columns:1fr}}

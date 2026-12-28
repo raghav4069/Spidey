@@ -116,7 +116,7 @@ function mount(canvas,type){
   canvas.addEventListener('wheel',e=>{e.preventDefault();zoom=Math.max(.72,Math.min(2.1,zoom+(e.deltaY>0?-.08:.08)))},{passive:false});
   let t0=performance.now();
   function draw(now){
-   const rect=canvas.getBoundingClientRect(),dpr=Math.min(1.7,window.devicePixelRatio||1),w=Math.max(1,Math.floor(rect.width*dpr)),h=Math.max(1,Math.floor(rect.height*dpr));
+   const rect=canvas.getBoundingClientRect();if(rect.width<2||rect.height<2){requestAnimationFrame(draw);return}const dpr=Math.min(1.7,window.devicePixelRatio||1),w=Math.max(1,Math.floor(rect.width*dpr)),h=Math.max(1,Math.floor(rect.height*dpr));
    if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
    gl.viewport(0,0,w,h);gl.clearColor(type==='heart'?.045:.015,type==='heart'?.014:.045,type==='heart'?.06:.09,.12);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
    gl.useProgram(program);

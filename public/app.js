@@ -198,7 +198,7 @@ function simTick(){
    if(t>=300000){const milestones=Math.floor(t/300000),previous=simState.hyperMilestones||0;if(milestones>previous){simState.hyperMilestones=milestones;simState.hyperUses=Math.min(10,milestones);logEvent('Hyper five-minute milestone '+simState.hyperUses+' of 10');updateHeartMonitor();}const steps=Math.floor((t-300000)/60000)+1;const done=simState.hyperDamageSteps||0;if(steps>done){simState.hyperDamageSteps=steps;damageAvatar(25,'Hyper Power overload effect');}}
    if(t>=480000&&!simState.hyperSlowAnnounced){simState.hyperSlowAnnounced=true;updateHeartMonitor();announce('JARVIS alert. Hyper Mode has reached eight minutes. The fictional heart core hologram is slowing down. Power down or switch to Healing Mode.');}
    if(t>=600000&&!simState.failed){simState.heartFailed=true;window.SpideyHeartStopped=true;window.SpideyHeartPulseRate=0;updateHeartMonitor();simState.failed=true;$('#suitState').textContent='SIMULATION FAILED';$('#systemLine').textContent='HYPER SEQUENCE LIMIT REACHED';$('#avatarStage')?.classList.add('alert');$('#scannerStage')?.classList.add('alert');announce('JARVIS critical alert. Hyper Mode reached ten minutes. The fictional heart core hologram has stopped and the suit simulation is paused. Switch to Healing Mode to reset the game.');}
-   $('#modeTimer').textContent=t<300000?'HYPER '+timerText(300000-t):'OVERLOAD '+timerText(Math.max(0,600000-t));
+   $('#modeTimer').textContent=t<480000?'HYPER '+timerText(480000-t):'CORE SLOWDOWN '+timerText(Math.max(0,600000-t));
    if($('#modeTimer2'))$('#modeTimer2').textContent=$('#modeTimer').textContent;
   }else{
    const interval=m==='Medium Mode'?300000:60000,loss=m==='Medium Mode'?15:45;
@@ -266,7 +266,7 @@ function setMode(m,quiet=false){
  if(m==='Hyper Power'&&cooldownEnds>Date.now()){announce('Hyper mode is cooling down. Please wait.');return}
  if(m==='Healing'||m==='Extreme Healing'){simState.healFrom=simState.health;simState.healAnnounced=false;}
  mode=m;simState.active=m;simState.last=Date.now();saveSim();
- const map={'Healing':['Avatar recovery • 30 minutes',50],'Medium Mode':['Avatar integrity drain • every 5 minutes',50],'Extreme Healing':['Extreme avatar recovery • 10 minutes',0],'Lower Power':['Avatar integrity drain • every 1 minute',25],'Higher Power':['Enhanced suit simulation',75],'Hyper Power':['Hyper sequence • 5-minute threshold, 10-minute limit',100]};
+ const map={'Healing':['Avatar recovery • 30 minutes',50],'Medium Mode':['Avatar integrity drain • every 5 minutes',50],'Extreme Healing':['Extreme avatar recovery • 10 minutes',0],'Lower Power':['Avatar integrity drain • every 1 minute',25],'Higher Power':['Enhanced suit simulation',75],'Hyper Power':['Hyper sequence • heart-core slowdown at 8 minutes, stop at 10 minutes',100]};
  $('#modeName').textContent=m;$('#modeTag').textContent=m.toUpperCase();$('#modeDesc').textContent=map[m][0];$('#suitState').textContent=simState.failed?'SIMULATION FAILED':m==='Hyper Power'?'HYPER':(m.includes('Healing')?'RECOVERY':'STABLE');
  setPower(map[m][1],true);$('#avatarStage')?.classList.toggle('hyper',m==='Hyper Power');
  $('#timerLabel').textContent='PERSISTENT MODE TIMER';

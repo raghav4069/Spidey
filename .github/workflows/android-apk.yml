@@ -403,11 +403,19 @@ jobs:
           package com.raghav.spidey;
 
           import android.os.Bundle;
+          import android.os.Handler;
+          import android.os.Looper;
+          import android.content.Intent;
+          import android.net.Uri;
+          import android.provider.Settings;
+          import android.app.AlertDialog;
           import android.webkit.WebView;
           import com.getcapacitor.BridgeActivity;
 
           public class MainActivity extends BridgeActivity {
               private SpideyNativeTts spideyTts;
+              private static final String PREFS = "spidey_prefs";
+              private static final String FIRST_PROMPT = "overlay_first_prompt_shown";
 
               @Override
               public void onCreate(Bundle savedInstanceState) {
@@ -416,6 +424,33 @@ jobs:
                   spideyTts = new SpideyNativeTts(this, webView);
                   webView.addJavascriptInterface(spideyTts, "SpideyNativeTts");
                   webView.reload();
+                  new Handler(Looper.getMainLooper()).postDelayed(this::requestOverlayOnFirstLaunch, 900);
+              }
+
+              private void requestOverlayOnFirstLaunch() {
+                  if (isFinishing()) return;
+                  android.content.SharedPreferences prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
+                  if (prefs.getBoolean(FIRST_PROMPT, false)) return;
+                  prefs.edit().putBoolean(FIRST_PROMPT, true).putBoolean("floating_bubble_requested", true).apply();
+                  if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.M || Settings.canDrawOverlays(this)) {
+                      if (spideyTts != null) spideyTts.refreshFloatingBubble();
+                      return;
+                  }
+                  new AlertDialog.Builder(this)
+                      .setTitle("Allow SPIDEY floating bubble")
+                      .setMessage("SPIDEY uses Display over other apps permission to show its floating JARVIS bubble while you use other apps. You can deny this and enable it later in SPIDEY Settings.")
+                      .setCancelable(false)
+                      .setNegativeButton("Not now", (dialog, which) -> {
+                          prefs.edit().putBoolean("floating_bubble_requested", false).apply();
+                      })
+                      .setPositiveButton("Allow", (dialog, which) -> {
+                          try {
+                              Intent intent = new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                                  Uri.parse("package:" + getPackageName()));
+                              startActivity(intent);
+                          } catch (Exception ignored) {}
+                      })
+                      .show();
               }
 
               @Override

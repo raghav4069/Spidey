@@ -49,6 +49,8 @@ jobs:
               <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
               <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
               <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+              <uses-permission android:name="android.permission.WRITE_SETTINGS" />
+              <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
           """
           s = s[:end] + permissions + s[end:]
           app_end = s.rfind("</application>")
@@ -190,6 +192,28 @@ jobs:
                   synchronized (this) { selectedVoiceName = name; }
                   activity.runOnUiThread(this::flushPending);
                   return "OK";
+              }
+
+              @JavascriptInterface
+              public String openAccessibilitySettings() {
+                  try { activity.startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)); return "OPENED"; }
+                  catch (Exception e) { return "UNAVAILABLE"; }
+              }
+
+              @JavascriptInterface
+              public String openWriteSettings() {
+                  try {
+                      Intent intent = new Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS,
+                          Uri.parse("package:" + activity.getPackageName()));
+                      activity.startActivity(intent);
+                      return "OPENED";
+                  } catch (Exception e) { return "UNAVAILABLE"; }
+              }
+
+              @JavascriptInterface
+              public String openDndSettings() {
+                  try { activity.startActivity(new Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)); return "OPENED"; }
+                  catch (Exception e) { return "UNAVAILABLE"; }
               }
 
               @JavascriptInterface

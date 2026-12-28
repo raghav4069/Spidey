@@ -45,7 +45,7 @@ function say(t){
  }
  try{
   const synth=window.speechSynthesis;synth.cancel();synth.resume();loadTtsVoices();
-  const u=new SpeechSynthesisUtterance(text);u.lang='en-IN';u.rate=cfg.rate;u.pitch=.94;u.volume=1;
+  const u=new SpeechSynthesisUtterance(text);u.lang=/[\u0900-\u097F]/.test(text)?'hi-IN':'en-IN';u.rate=cfg.rate;u.pitch=.94;u.volume=1;
   const voice=ttsVoices.find(v=>v.name===selectedVoice)||ttsVoices.find(v=>/^en-IN$/i.test(v.lang))||ttsVoices.find(v=>/^en-(GB|US)$/i.test(v.lang))||ttsVoices.find(v=>/^en/i.test(v.lang));
   if(voice)u.voice=voice;
   u.onstart=()=>{setSpeechUI(true);if(status)status.textContent='JARVIS speaking • '+(voice?voice.name:'system voice')};
@@ -290,7 +290,7 @@ function setMode(m,quiet=false){
  $('#modeName').textContent=m;$('#modeTag').textContent=m.toUpperCase();$('#modeDesc').textContent=map[m][0];$('#suitState').textContent=simState.failed?'SIMULATION FAILED':m==='Hyper Power'?'HYPER':(m.includes('Healing')?'RECOVERY':'STABLE');
  setPower(map[m][1],true);$('#avatarStage')?.classList.toggle('hyper',m==='Hyper Power');
  $('#timerLabel').textContent='PERSISTENT MODE TIMER';
- if(m==='Hyper Power'){$('#modeTimer').textContent=timerText(Math.max(0,300000-(simState.elapsed[m]||0)));}
+ if(m==='Hyper Power'){$('#modeTimer').textContent=timerText(Math.max(0,600000-(simState.elapsed[m]||0)));}
  else if(m==='Medium Mode')$('#modeTimer').textContent=timerText(300000-((simState.elapsed[m]||0)%300000));
  else if(m==='Lower Power')$('#modeTimer').textContent=timerText(60000-((simState.elapsed[m]||0)%60000));
  else if(m==='Healing'||m==='Extreme Healing')$('#modeTimer').textContent=timerText((m==='Healing'?1800000:600000)-(simState.elapsed[m]||0));

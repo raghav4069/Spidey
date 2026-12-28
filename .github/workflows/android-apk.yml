@@ -1,4 +1,4 @@
-name: Build SPIDEY Android APK
+name: Build JARVIS AI Android APK
 on:
   workflow_dispatch:
   push:
@@ -489,7 +489,7 @@ jobs:
 
               private void createChannel() {
                   if (Build.VERSION.SDK_INT >= 26) {
-                      NotificationChannel channel = new NotificationChannel(CHANNEL, "SPIDEY voice listening", NotificationManager.IMPORTANCE_LOW);
+                      NotificationChannel channel = new NotificationChannel(CHANNEL, "JARVIS voice listening", NotificationManager.IMPORTANCE_LOW);
                       channel.setDescription("Visible status and stop control while SPIDEY listens.");
                       getSystemService(NotificationManager.class).createNotificationChannel(channel);
                   }
@@ -505,7 +505,7 @@ jobs:
                   Notification.Builder b = Build.VERSION.SDK_INT >= 26
                       ? new Notification.Builder(this, CHANNEL) : new Notification.Builder(this);
                   b.setSmallIcon(getApplicationInfo().icon)
-                   .setContentTitle("SPIDEY is listening")
+                   .setContentTitle("JARVIS is listening")
                    .setContentText("Microphone active • Tap Stop to end listening")
                    .setOngoing(true).setCategory(Notification.CATEGORY_SERVICE)
                    .addAction(android.R.drawable.ic_media_pause, "Stop listening", pending);
@@ -599,8 +599,8 @@ jobs:
                       return;
                   }
                   new AlertDialog.Builder(this)
-                      .setTitle("Allow SPIDEY floating bubble")
-                      .setMessage("SPIDEY uses Display over other apps permission to show its floating JARVIS bubble while you use other apps. You can deny this and enable it later in SPIDEY Settings.")
+                      .setTitle("Allow JARVIS floating bubble")
+                      .setMessage("JARVIS uses Display over other apps permission to show its floating JARVIS bubble while you use other apps. You can deny this and enable it later in SPIDEY Settings.")
                       .setCancelable(false)
                       .setNegativeButton("Not now", (dialog, which) -> {
                           prefs.edit().putBoolean("floating_bubble_requested", false).apply();
@@ -637,6 +637,6 @@ jobs:
           ./gradlew assembleDebug
       - uses: actions/upload-artifact@v4
         with:
-          name: SPIDEY-debug-APK
+          name: JARVIS-AI-debug-APK
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error

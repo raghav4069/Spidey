@@ -237,7 +237,8 @@ async function requestMicPermission(){
 $('#listen').onclick=async()=>{
  if(listening){stopListen();return}
  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
- if(!SR){$('#aiStatus').textContent='Speech recognition is not supported here. Use typed commands.';return}
+ const nativeAvailable=!!(window.SpideyNativeTts&&typeof window.SpideyNativeTts.startBackgroundListening==='function');
+ if(!SR&&!nativeAvailable){$('#aiStatus').textContent='Speech recognition is not supported here. Use typed commands.';return}
  $('#aiStatus').textContent='Requesting microphone permission…';
  $('#listen').disabled=true;
  try{

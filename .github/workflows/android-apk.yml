@@ -92,6 +92,8 @@ jobs:
               private String pendingText = "";
               private float pendingRate = 1.0f;
               private float pendingPitch = 0.94f;
+              private String pendingLanguage = "en-IN";
+              private String selectedVoiceName = "";
               private WindowManager windowManager;
               private FrameLayout floatingBubble;
               private WindowManager.LayoutParams bubbleParams;
@@ -118,6 +120,7 @@ jobs:
                               @Override public void onError(String id) { setBubbleSpeaking(false); notifyJs("error"); }
                           });
                           notifyReady(true, "Android Text-to-speech ready");
+                          refreshFloatingBubble();
                           flushPending();
                       } else {
                           notifyReady(false, "No working Android Text-to-speech engine was found");
@@ -127,15 +130,27 @@ jobs:
 
               @JavascriptInterface
               public String speak(String text, float rate, float pitch) {
+                  return speakLocalized(text, rate, pitch, "en-IN");
+              }
+
+              @JavascriptInterface
+              public String speakLocalized(String text, float rate, float pitch, String language) {
                   if (text == null || text.trim().isEmpty()) return "EMPTY";
                   if (engine == null || !ready) return "NOT_READY";
                   synchronized (this) {
                       pendingText = text;
-                      pendingRate = Math.max(0.75f, Math.min(1.25f, rate));
-                      pendingPitch = Math.max(0.6f, Math.min(1.4f, pitch));
+                      pendingRate = Math.max(0.65f, Math.min(1.35f, rate));
+                      pendingPitch = Math.max(0.65f, Math.min(1.35f, pitch));
+                      pendingLanguage = (language == null || language.isEmpty()) ? "en-IN" : language;
                   }
                   activity.runOnUiThread(this::flushPending);
                   return "QUEUED";
+              }
+
+              @JavascriptInterface
+              public String getStatus() {
+                  if (engine == null) return "INITIALIZING";
+                  return ready ? "READY" : "NOT_READY";
               }
 
               @JavascriptInterface
@@ -157,31 +172,25 @@ jobs:
               @JavascriptInterface
               public String setVoice(String name) {
                   if (name == null) name = "";
-                  final String selected = name;
-                  activity.runOnUiThread(() -> {
-                      if (engine == null || !ready || selected.isEmpty()) return;
-                      for (Voice voice : engine.getVoices()) {
-                          if (voice.getName().equals(selected)) {
-                              engine.setVoice(voice);
-                              break;
-                          }
-                      }
-                  });
+                  synchronized (this) { selectedVoiceName = name; }
+                  activity.runOnUiThread(this::flushPending);
                   return "OK";
               }
 
               @JavascriptInterface
               public String enableFloatingBubble() {
+                  activity.getSharedPreferences("spidey_prefs", Activity.MODE_PRIVATE)
+                      .edit().putBoolean("floating_bubble_requested", true).apply();
                   if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !Settings.canDrawOverlays(activity)) {
                       try {
                           Intent intent = new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
                               Uri.parse("package:" + activity.getPackageName()));
-                          activity.startActivity(intent);
+                          activity.runOnUiThread(() -> activity.startActivity(intent));
                           return "PERMISSION_REQUIRED";
                       } catch (Exception e) { return "UNAVAILABLE"; }
                   }
                   activity.getSharedPreferences("spidey_prefs", Activity.MODE_PRIVATE)
-                      .edit().putBoolean("floating_bubble", true).apply();
+                      .edit().putBoolean("floating_bubble", true).putBoolean("floating_bubble_requested", true).apply();
                   activity.runOnUiThread(this::showFloatingBubble);
                   return "ENABLED";
               }
@@ -189,9 +198,22 @@ jobs:
               @JavascriptInterface
               public String disableFloatingBubble() {
                   activity.getSharedPreferences("spidey_prefs", Activity.MODE_PRIVATE)
-                      .edit().putBoolean("floating_bubble", false).apply();
+                      .edit().putBoolean("floating_bubble", false).putBoolean("floating_bubble_requested", false).apply();
                   activity.runOnUiThread(this::removeFloatingBubble);
                   return "DISABLED";
+              }
+
+              public String refreshFloatingBubble() {
+                  boolean requested = activity.getSharedPreferences("spidey_prefs", Activity.MODE_PRIVATE)
+                      .getBoolean("floating_bubble_requested", false);
+                  if (requested && hasOverlayPermission()) {
+                      activity.getSharedPreferences("spidey_prefs", Activity.MODE_PRIVATE)
+                          .edit().putBoolean("floating_bubble", true).apply();
+                      activity.runOnUiThread(this::showFloatingBubble);
+                      notifyJs("overlay-enabled");
+                      return "ENABLED";
+                  }
+                  return hasOverlayPermission() ? "DISABLED" : "PERMISSION_REQUIRED";
               }
 
               private boolean hasOverlayPermission() {
@@ -315,6 +337,7 @@ jobs:
 
               @JavascriptInterface
               public String stop() {
+                  synchronized (this) { pendingText = ""; }
                   setBubbleSpeaking(false);
                   activity.runOnUiThread(() -> {
                       if (engine != null && ready) engine.stop();
@@ -332,6 +355,20 @@ jobs:
                       pendingText = "";
                       rate = pendingRate;
                       pitch = pendingPitch;
+                  }
+                  String language;
+                  String voiceName;
+                  synchronized (this) { language = pendingLanguage; voiceName = selectedVoiceName; }
+                  int langResult = engine.setLanguage(Locale.forLanguageTag(language));
+                  if (langResult == TextToSpeech.LANG_MISSING_DATA || langResult == TextToSpeech.LANG_NOT_SUPPORTED) {
+                      engine.setLanguage(Locale.US);
+                  }
+                  if (voiceName != null && !voiceName.isEmpty()) {
+                      try {
+                          for (Voice voice : engine.getVoices()) {
+                              if (voice.getName().equals(voiceName)) { engine.setVoice(voice); break; }
+                          }
+                      } catch (Exception ignored) {}
                   }
                   engine.setSpeechRate(rate);
                   engine.setPitch(pitch);
@@ -379,6 +416,12 @@ jobs:
                   spideyTts = new SpideyNativeTts(this, webView);
                   webView.addJavascriptInterface(spideyTts, "SpideyNativeTts");
                   webView.reload();
+              }
+
+              @Override
+              public void onResume() {
+                  super.onResume();
+                  if (spideyTts != null) spideyTts.refreshFloatingBubble();
               }
 
               @Override

@@ -68,9 +68,11 @@ function mount(canvas,type){
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,mesh.i,gl.STATIC_DRAW);
   const um=gl.getUniformLocation(program,'uMvp'),uModel=gl.getUniformLocation(program,'uModel'),uc=gl.getUniformLocation(program,'uColor'),ul=gl.getUniformLocation(program,'uLight');
   gl.enable(gl.DEPTH_TEST);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
-  canvas.addEventListener('pointerdown',e=>{drag=true;lastX=e.clientX;lastY=e.clientY;canvas.setPointerCapture(e.pointerId)});
-  canvas.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-lastX,dy=e.clientY-lastY;lastX=e.clientX;lastY=e.clientY;yaw+=dx*.009;pitch=Math.max(-.9,Math.min(.9,pitch+dy*.008))});
-  const stop=()=>{drag=false};canvas.addEventListener('pointerup',stop);canvas.addEventListener('pointercancel',stop);
+  const pointers=new Map();let pinchStart=0,zoomStart=zoom;
+  const pointerDistance=()=>{const pts=[...pointers.values()];if(pts.length<2)return 0;return Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y)};
+  canvas.addEventListener('pointerdown',e=>{pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});canvas.setPointerCapture(e.pointerId);if(pointers.size===1){drag=true;lastX=e.clientX;lastY=e.clientY}else{drag=false;pinchStart=pointerDistance();zoomStart=zoom}});
+  canvas.addEventListener('pointermove',e=>{if(!pointers.has(e.pointerId))return;const prev=pointers.get(e.pointerId);pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pointers.size>=2){const d=pointerDistance();if(pinchStart>0)zoom=Math.max(.72,Math.min(2.1,zoomStart*d/pinchStart));return}if(!drag)return;const dx=e.clientX-prev.x,dy=e.clientY-prev.y;lastX=e.clientX;lastY=e.clientY;yaw+=dx*.009;pitch=Math.max(-.9,Math.min(.9,pitch+dy*.008))});
+  const stop=e=>{pointers.delete(e.pointerId);drag=pointers.size===1;if(drag){const p=[...pointers.values()][0];lastX=p.x;lastY=p.y}else{pinchStart=0;zoomStart=zoom}};canvas.addEventListener('pointerup',stop);canvas.addEventListener('pointercancel',stop);
   canvas.addEventListener('wheel',e=>{e.preventDefault();zoom=Math.max(.72,Math.min(2.1,zoom+(e.deltaY>0?-.08:.08)))},{passive:false});
   let t0=performance.now();
   function draw(now){

@@ -124,9 +124,35 @@ function runAdditionalCommand(t){
  for(const rule of rules)if(rule.phrases.some(p=>t.includes(p))){const on=toggleSystem(rule.id,rule.state);announce(systemCatalog.find(x=>x[0]===rule.id)[1]+' '+(on?'enabled':'disabled')+'.');if(rule.id==='energy-shield')action('shield');if(rule.id==='spider-sense-amplifier')action('sense');return true}
  return false;
 }
+function runCoreCommand(t){
+ const q=String(t||'').toLowerCase().normalize('NFKC').replace(/[़]/g,'').replace(/[.,!?;:।]/g,' ').replace(/\s+/g,' ').trim();
+ const digits=q.replace(/[०-९]/g,d=>String('०१२३४५६७८९'.indexOf(d)));
+ const powerMatch=digits.match(/(?:set|change)?\s*power(?:\s+to)?\s*(\d{1,3})|पावर\s*(\d{1,3})/);
+ if(powerMatch){setPower(Number(powerMatch[1]||powerMatch[2]));return true}
+ if(/हाइपर मोड|हाइपर चालू|hyper mode|start hyper/.test(q)){setMode('Hyper Power');return true}
+ if(/हीलिंग मोड|हीलिंग चालू|healing mode|start healing/.test(q)){setMode('Healing');return true}
+ if(/एक्सट्रीम हीलिंग|extreme healing/.test(q)){setMode('Extreme Healing');return true}
+ if(/मीडियम मोड|medium mode/.test(q)){setMode('Medium Mode');return true}
+ if(/लोअर पावर|lower power/.test(q)){setMode('Lower Power');return true}
+ if(/हायर पावर|higher power/.test(q)){setMode('Higher Power');return true}
+ if(/डैशबोर्ड खोलो|होम खोलो|open dashboard|go home/.test(q)){navigate('dashboard');announce('Dashboard opened.');return true}
+ if(/स्कैनर खोलो|बॉडी स्कैन|open scanner|body scan/.test(q)){navigate('scanner');scan();return true}
+ if(/हार्ट खोलो|दिल दिखाओ|दिल का मॉडल|open heart|heart monitor|scan heart/.test(q)){navigate('heart');updateHeartMonitor();return true}
+ if(/सेटिंग खोलो|सेटिंग्स खोलो|open settings/.test(q)){navigate('settings');return true}
+ if(/रिपोर्ट खोलो|रिपोर्ट दिखाओ|open report|show report/.test(q)){navigate('reports');report();return true}
+ if(/स्टेटस बताओ|स्थिति बताओ|show status|system status/.test(q)){announce('Virtual output '+power+' percent. Current mode '+mode+'.');return true}
+ if(/स्पाइडर सेंस चालू|spider sense/.test(q)){action('sense');return true}
+ if(/वेब शूटर|जाला छोड़ो|web shooter|fire web/.test(q)){action('web');return true}
+ if(/शील्ड चालू|ढाल चालू|deploy shield|shield/.test(q)){action('shield');return true}
+ if(/बूस्ट चालू|power boost|boost/.test(q)){action('boost');return true}
+ if(/सब बंद करो|सभी सिस्टम बंद|stop all|stop everything/.test(q)){stopAll();return true}
+ if(/बोलना बंद करो|चुप हो जाओ|stop speaking|be quiet/.test(q)){stopSpeech();return true}
+ return false;
+}
 async function command(raw){
- const t=raw.toLowerCase().trim();if(!t)return;addMsg('user',raw);
- let n=t.match(/(?:power|set power)(?:\\s+to)?\\s+(\\d{1,3})/);if(n){setPower(+n[1]);return}
+ const t=raw.toLowerCase().normalize('NFKC').replace(/[़]/g,'').trim();if(!t)return;stopSpeech();addMsg('user',raw);
+ let n=t.replace(/[०-९]/g,d=>String('०१२३४५६७८९'.indexOf(d))).match(/(?:set|change)?\s*power(?:\s+to)?\s*(\d{1,3})|पावर\s*(\d{1,3})/);if(n){setPower(Number(n[1]||n[2]));return}
+ if(runCoreCommand(t))return;
  if(runBilingualSystemCommand(t))return;
  if(runAdditionalCommand(t))return;
  if(t.includes('open dashboard')||t.includes('go home')){navigate('dashboard');announce('Dashboard opened.');return}

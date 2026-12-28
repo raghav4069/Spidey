@@ -1,4 +1,5 @@
 (()=>{'use strict';
+window.SpideyAnatomyLayers={organs:true,arteries:true,veins:true,skeleton:true,muscles:true};window.SpideyHeartPulseRate=3.2;window.SpideyHeartStopped=false;
 const sphere=(lat=22,lon=28)=>{
  const p=[],n=[],ix=[];
  for(let y=0;y<=lat;y++){const v=y/lat,phi=v*Math.PI;for(let x=0;x<=lon;x++){const u=x/lon,theta=u*Math.PI*2,s=Math.sin(phi),nx=-Math.cos(theta)*s,ny=Math.cos(phi),nz=Math.sin(theta)*s;p.push(nx,ny,nz);n.push(nx,ny,nz)}}
@@ -18,39 +19,80 @@ const FSH=`precision mediump float;uniform vec4 uColor;uniform vec3 uLight;varyi
 function shader(gl,type,src){const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(s));return s}
 function part(x,y,z,sx,sy,sz,color,rot=0){return {p:[x,y,z],s:[sx,sy,sz],c:color,r:rot}}
 const cyan=[.23,.83,1,.78],blue=[.12,.42,.85,.75],bright=[.52,.94,1,.92],dark=[.08,.2,.39,.84],red=[1,.23,.42,.96],pink=[1,.46,.62,.92];
+function rod(x1,y1,x2,y2,r,color,z=.34){const dx=x2-x1,dy=y2-y1,len=Math.hypot(dx,dy);return part((x1+x2)/2,(y1+y2)/2,z,len/2,r,r,color,Math.atan2(dy,dx))}
+function heartPart(x,y,z,sx,sy,sz,color){return {...part(x,y,z,sx,sy,sz,color),shape:'heart'}}
 function bodyParts(time){
- const p=[],add=(...a)=>p.push(part(...a));
- add(0,1.53,0,.32,.42,.29,bright);
- add(0,1.12,0,.16,.22,.16,cyan);
- add(0,.61,0,.56,.72,.31,blue);
- add(0,.73,.2,.48,.31,.14,cyan);
- add(0,.22,.04,.38,.42,.24,dark);
- add(0,-.24,0,.42,.28,.26,blue);
- add(-.59,.89,0,.27,.27,.26,bright);add(.59,.89,0,.27,.27,.26,bright);
- add(-.76,.48,0,.18,.43,.18,cyan,-.12);add(.76,.48,0,.18,.43,.18,cyan,.12);
- add(-.89,-.03,0,.16,.4,.16,blue,.08);add(.89,-.03,0,.16,.4,.16,blue,-.08);
- add(-.92,-.38,.02,.17,.18,.17,bright);add(.92,-.38,.02,.17,.18,.17,bright);
- add(-.24,-.67,0,.22,.5,.22,blue,-.03);add(.24,-.67,0,.22,.5,.22,blue,.03);
- add(-.27,-1.3,0,.18,.48,.18,cyan);add(.27,-1.3,0,.18,.48,.18,cyan);
- add(-.28,-1.78,.08,.2,.14,.31,dark);add(.28,-1.78,.08,.2,.14,.31,dark);
- const pulse=1+Math.sin(time*3.2)*.075;
- add(0,.76,.365,.14*pulse,.17*pulse,.07,red);
- add(0,.76,.43,.055,.075,.035,pink);
+ const p=[],add=(...a)=>p.push(part(...a)),L=window.SpideyAnatomyLayers||{};
+ // Human silhouette: head, neck, shoulders, tapered torso, pelvis, arms, hands and legs.
+ add(0,1.63,0,.27,.34,.23,bright);add(0,1.28,0,.105,.16,.12,cyan);add(0,.79,0,.43,.55,.25,blue);
+ add(0,.63,.16,.36,.32,.13,cyan);add(0,.15,0,.34,.25,.22,blue);
+ add(-.37,1.05,0,.23,.22,.22,bright);add(.37,1.05,0,.23,.22,.22,bright);
+ add(-.53,.73,0,.17,.37,.16,cyan,-.09);add(.53,.73,0,.17,.37,.16,cyan,.09);
+ add(-.64,.29,0,.135,.31,.13,blue,-.06);add(.64,.29,0,.135,.31,.13,blue,.06);
+ add(-.68,-.03,.02,.15,.13,.14,bright);add(.68,-.03,.02,.15,.13,.14,bright);
+ add(-.19,-.34,0,.19,.49,.19,blue,-.025);add(.19,-.34,0,.19,.49,.19,blue,.025);
+ add(-.20,-.84,0,.145,.42,.15,cyan);add(.20,-.84,0,.145,.42,.15,cyan);
+ add(-.21,-1.25,.05,.16,.13,.28,dark);add(.21,-1.25,.05,.16,.13,.28,dark);
+ if(L.muscles!==false){add(-.28,.87,.22,.18,.23,.09,[.2,.68,.94,.52]);add(.28,.87,.22,.18,.23,.09,[.2,.68,.94,.52]);add(-.14,.35,.23,.13,.31,.08,[.18,.56,.85,.45]);add(.14,.35,.23,.13,.31,.08,[.18,.56,.85,.45]);}
+ if(L.skeleton!==false){
+  const bone=[.73,.88,1,.8];p.push(rod(0,1.27,0,.36,.018,bone,-.02),rod(-.31,1.02,.31,1.02,.018,bone,.10));
+  for(let i=0;i<5;i++){const y=.90-i*.095,half=.23-i*.012;p.push(rod(-half,y,0,y-.035,.014,bone,.18),rod(0,y-.035,half,y,.014,bone,.18))}
+  p.push(rod(-.28,.12,.28,.12,.018,bone,.06),rod(-.18,-.03,0,-.32,.016,bone,.06),rod(.18,-.03,0,-.32,.016,bone,.06),rod(-.12,-.32,-.20,-1.15,.017,bone,.04),rod(.12,-.32,.20,-1.15,.017,bone,.04));
+ }
+ if(L.organs!==false){
+  const lung=[.26,.68,.84,.82],pink=[1,.34,.55,.95],tissue=[.87,.55,.25,.92];
+  add(0,1.63,.235,.19,.21,.10,[.96,.55,.75,.95]); // 01 brain
+  add(0,1.13,.23,.11,.07,.065,[.95,.68,.3,.95]); // 02 thyroid
+  add(0,.94,.24,.052,.22,.052,[.76,.87,.96,.92]); // 03 trachea
+  add(-.20,.56,.25,.17,.29,.105,lung);add(.20,.56,.25,.17,.29,.105,lung); // 04-05 lungs
+  const stopped=!!window.SpideyHeartStopped,rate=Number(window.SpideyHeartPulseRate||3.2),pulse=stopped?1:1+Math.sin(time*rate)*.085;
+  p.push(heartPart(0,.39,.39,.21*pulse,.24*pulse,.13*pulse,stopped?[.35,.12,.2,.96]:[1,.18,.36,.98])); // 06 heart
+  add(-.23,.08,.235,.25,.16,.105,[.72,.39,.19,.96]); // 07 liver
+  add(.20,.10,.24,.15,.18,.09,[.92,.48,.42,.95]); // 08 stomach
+  add(.37,.11,.22,.085,.12,.08,[.72,.32,.55,.95]); // 09 spleen
+  add(.02,-.04,.27,.20,.055,.05,tissue); // 10 pancreas
+  add(-.24,-.16,.21,.085,.14,.075,pink);add(.24,-.16,.21,.085,.14,.075,pink); // 11-12 kidneys
+  add(0,-.38,.26,.18,.18,.08,[.9,.62,.31,.9]); // 13 small intestine
+  add(0,-.37,.20,.24,.22,.055,[.7,.86,.62,.88]); // 14 large intestine
+  add(-.22,-.02,.26,.045,.08,.045,[.77,.84,.32,.95]); // 15 gallbladder
+  add(-.20,-.54,.23,.04,.08,.045,[.84,.49,.52,.95]); // 16 appendix
+  add(0,-.69,.23,.12,.095,.09,[.55,.83,.98,.95]); // 17 urinary bladder
+  add(0,.74,.25,.045,.19,.045,[.8,.63,.95,.92]); // 18 esophagus
+  for(let i=0;i<5;i++){const y=-.30-i*.045;p.push(rod(-.13,y,.13,y,.018,[.98,.75,.42,.85],.35))}
+  p.push(rod(-.16,-.36,.16,-.36,.02,[.72,.95,.7,.86],.31));
+ }
+ if(L.arteries!==false){
+  const c=[1,.24,.35,.9],lines=[[0,.86,0,-.98],[0,.83,-.28,.76],[-.28,.76,-.55,.35],[-.28,.76,-.18,.47],[0,.83,.28,.76],[.28,.76,.55,.35],[.28,.76,.18,.47],[0,.22,-.22,-.35],[-.22,-.35,-.20,-1.14],[0,.22,.22,-.35],[.22,-.35,.20,-1.14],[-.22,.42,-.32,.18],[.22,.42,.32,.18]];
+  lines.forEach(v=>p.push(rod(...v,.012,c,.49)));
+ }
+ if(L.veins!==false){
+  const c=[.25,.58,1,.9],lines=[[-.035,.87,-.035,-.98],[-.035,.78,-.34,.67],[-.34,.67,-.58,.25],[-.035,.78,.25,.65],[.25,.65,.58,.25],[-.035,.25,-.26,-.38],[-.26,-.38,-.24,-1.12],[-.035,.25,.23,-.38],[.23,-.38,.24,-1.12],[-.15,.5,-.4,.35],[.15,.5,.4,.35]];
+  lines.forEach(v=>p.push(rod(...v,.010,c,.505)));
+ }
+ p.push(rod(-.035,.78,-.035,.58,.018,[1,.3,.4,.95],.56),rod(.045,.78,.045,.59,.016,[.3,.62,1,.95],.555));
  return p;
 }
 function heartParts(time){
- const pulse=1+Math.sin(time*4.1)*.045,p=[];
- p.push(part(0,.02,0,.43*pulse,.55*pulse,.31*pulse,red));
- p.push(part(-.22,.25,.015,.29,.32,.29,pink,-.12));
- p.push(part(.22,.25,.015,.29,.32,.29,red,.12));
- p.push(part(0,-.31,.02,.27,.39,.25,red,-.1));
- p.push(part(-.03,.68,0,.12,.36,.12,[1,.42,.55,.96],-.08));
- p.push(part(.26,.52,.01,.105,.28,.105,pink,.4));
- p.push(part(-.27,.51,.01,.105,.26,.105,[.96,.27,.47,.96],-.45));
- p.push(part(.0,.82,.01,.075,.19,.075,[1,.62,.68,.9],.1));
- p.push(part(-.13,-.03,.31,.035,.22,.035,[1,.67,.73,.9],-.55));
- p.push(part(.13,-.12,.3,.033,.18,.033,[1,.67,.73,.9],.65));
+ const stopped=!!window.SpideyHeartStopped,rate=Number(window.SpideyHeartPulseRate||3.2),pulse=stopped?1:1+Math.sin(time*rate)*.045,p=[];
+ p.push(heartPart(0,.02,0,1.05*pulse,1.02*pulse,1.0*pulse,stopped?[.35,.12,.2,.98]:[1,.19,.37,.98]));
+ p.push(rod(-.13,.70,-.13,1.24,.11,[.82,.14,.31,.98],.01),rod(-.13,1.24,.24,1.37,.105,[.86,.18,.36,.98],.01),rod(.24,1.37,.38,1.12,.095,[.92,.24,.41,.96],.01));
+ p.push(rod(.13,.68,.13,1.17,.085,[.96,.43,.64,.98],-.015),rod(.13,1.17,.42,1.24,.075,[.96,.43,.64,.98],-.015));
+ p.push(rod(.32,.27,.54,.44,.032,[1,.73,.78,.98],.27),rod(.28,.10,.54,-.04,.026,[1,.73,.78,.98],.27),rod(-.28,.12,-.52,.32,.025,[1,.73,.78,.98],.27));
  return p;
+}
+function heartSurface(){
+ const seg=72,rings=18,p=[],n=[],idx=[];
+ for(let side of [1,-1]){
+  const base=p.length/3;
+  for(let r=0;r<=rings;r++){const radius=r/rings;for(let k=0;k<=seg;k++){
+   const a=k/seg*Math.PI*2,sx=16*Math.pow(Math.sin(a),3),sy=13*Math.cos(a)-5*Math.cos(2*a)-2*Math.cos(3*a)-Math.cos(4*a);
+   const x=sx*.024*radius,y=sy*.027*radius,z=side*.205*Math.sqrt(Math.max(.002,1-radius*radius));
+   p.push(x,y,z);const nn=Math.hypot(x,y,z)||1;n.push(x/nn,y/nn,z/nn);
+  }}
+  for(let r=0;r<rings;r++)for(let k=0;k<seg;k++){const a=base+r*(seg+1)+k,b=a+seg+1;if(side===1)idx.push(a,b,a+1,b,b+1,a+1);else idx.push(a,a+1,b,b,a+1,b+1)}
+ }
+ const front=(rings+1)*(seg+1);for(let k=0;k<seg;k++){const a=rings*(seg+1)+k,b=front+rings*(seg+1)+k;idx.push(a,b,a+1,b,b+1,a+1)}
+ return {p:new Float32Array(p),n:new Float32Array(n),i:new Uint16Array(idx)};
 }
 function mount(canvas,type){
  if(!canvas)return;
@@ -60,12 +102,10 @@ function mount(canvas,type){
  try{
   program=gl.createProgram();gl.attachShader(program,shader(gl,gl.VERTEX_SHADER,VSH));gl.attachShader(program,shader(gl,gl.FRAGMENT_SHADER,FSH));gl.linkProgram(program);
   if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(program));
-  mesh=sphere();const vb=gl.createBuffer(),nb=gl.createBuffer(),ib=gl.createBuffer();
-  gl.bindBuffer(gl.ARRAY_BUFFER,vb);gl.bufferData(gl.ARRAY_BUFFER,mesh.p,gl.STATIC_DRAW);
-  const ap=gl.getAttribLocation(program,'aPosition');gl.enableVertexAttribArray(ap);gl.vertexAttribPointer(ap,3,gl.FLOAT,false,0,0);
-  gl.bindBuffer(gl.ARRAY_BUFFER,nb);gl.bufferData(gl.ARRAY_BUFFER,mesh.n,gl.STATIC_DRAW);
-  const an=gl.getAttribLocation(program,'aNormal');gl.enableVertexAttribArray(an);gl.vertexAttribPointer(an,3,gl.FLOAT,false,0,0);
-  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,mesh.i,gl.STATIC_DRAW);
+  const ap=gl.getAttribLocation(program,'aPosition'),an=gl.getAttribLocation(program,'aNormal');
+  function uploadMesh(data){const vb=gl.createBuffer(),nb=gl.createBuffer(),ib=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,vb);gl.bufferData(gl.ARRAY_BUFFER,data.p,gl.STATIC_DRAW);gl.bindBuffer(gl.ARRAY_BUFFER,nb);gl.bufferData(gl.ARRAY_BUFFER,data.n,gl.STATIC_DRAW);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,data.i,gl.STATIC_DRAW);return {vb,nb,ib,count:data.i.length}}
+  const sphereGpu=uploadMesh(sphere()),heartGpu=uploadMesh(heartSurface());
+  function bindMesh(gpu){gl.bindBuffer(gl.ARRAY_BUFFER,gpu.vb);gl.enableVertexAttribArray(ap);gl.vertexAttribPointer(ap,3,gl.FLOAT,false,0,0);gl.bindBuffer(gl.ARRAY_BUFFER,gpu.nb);gl.enableVertexAttribArray(an);gl.vertexAttribPointer(an,3,gl.FLOAT,false,0,0);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gpu.ib)}
   const um=gl.getUniformLocation(program,'uMvp'),uModel=gl.getUniformLocation(program,'uModel'),uc=gl.getUniformLocation(program,'uColor'),ul=gl.getUniformLocation(program,'uLight');
   gl.enable(gl.DEPTH_TEST);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
   const pointers=new Map();let pinchStart=0,zoomStart=zoom;
@@ -85,16 +125,17 @@ function mount(canvas,type){
    gl.uniform3f(ul,-3,4,5);
    const parts=type==='body'?bodyParts((now-t0)/1000):heartParts((now-t0)/1000);
    for(const o of parts){
+    const gpu=o.shape==='heart'?heartGpu:sphereGpu;bindMesh(gpu);
     let model=mul(global,trans(...o.p));if(o.r)model=mul(model,rz(o.r));model=mul(model,scale(...o.s));
     const mvp=mul(proj,mul(view,model));
     gl.uniformMatrix4fv(um,false,mvp);gl.uniformMatrix4fv(uModel,false,model);gl.uniform4fv(uc,new Float32Array(o.c));
-    gl.drawElements(gl.TRIANGLES,mesh.i.length,gl.UNSIGNED_SHORT,0);
+    gl.drawElements(gl.TRIANGLES,gpu.count,gl.UNSIGNED_SHORT,0);
    }
    requestAnimationFrame(draw);
   }
   requestAnimationFrame(draw);
  }catch(e){canvas.parentElement.classList.add('model-fallback');const msg=document.createElement('div');msg.className='model-error';msg.textContent='3D model could not start: '+e.message;canvas.parentElement.append(msg)}
 }
-function start(){mount(document.getElementById('bodyModelCanvas'),'body');mount(document.getElementById('heartModelCanvas'),'heart')}
+function start(){mount(document.getElementById('bodyModelCanvasDashboard'),'body');mount(document.getElementById('bodyModelCanvas'),'body');mount(document.getElementById('heartModelCanvas'),'heart')}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
 })();

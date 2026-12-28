@@ -25,40 +25,43 @@ function bodyParts(time){
  const p=[],add=(...a)=>p.push(part(...a)),L=window.SpideyAnatomyLayers||{};
  if(L.skeleton!==false){
   const bone=[.73,.88,1,.8];p.push(rod(0,1.27,0,.36,.018,bone,-.02),rod(-.31,1.02,.31,1.02,.018,bone,.10));
-  for(let i=0;i<5;i++){const y=.90-i*.095,half=.23-i*.012;p.push(rod(-half,y,0,y-.035,.014,bone,.18),rod(0,y-.035,half,y,.014,bone,.18))}
+  for(let i=0;i<5;i++){const y=.90-i*.095,half=.23-i*.012;p.push(rod(-half,y,0,y-.035,.014,bone,.08),rod(0,y-.035,half,y,.014,bone,.08))}
   p.push(rod(-.28,.12,.28,.12,.018,bone,.06),rod(-.18,-.03,0,-.32,.016,bone,.06),rod(.18,-.03,0,-.32,.016,bone,.06),rod(-.12,-.32,-.20,-1.15,.017,bone,.04),rod(.12,-.32,.20,-1.15,.017,bone,.04));
+  for(const side of [-1,1]){
+   p.push(rod(side*.37,.98,side*.53,.58,.022,bone,.06),rod(side*.53,.56,side*.66,.12,.018,bone,.06));
+  }
  }
  if(L.organs!==false){
   const lung=[.26,.68,.84,.82],pink=[1,.34,.55,.95],tissue=[.87,.55,.25,.92];
-  add(0,1.63,.235,.19,.21,.10,[.96,.55,.75,.95]); // 01 brain
-  add(0,1.13,.23,.11,.07,.065,[.95,.68,.3,.95]); // 02 thyroid
-  add(0,.94,.24,.052,.22,.052,[.76,.87,.96,.92]); // 03 trachea
-  add(-.19,.59,.23,.145,.285,.085,lung);add(.19,.59,.23,.145,.285,.085,lung); // 04-05 lungs
+  add(0,1.63,.04,.19,.21,.10,[.96,.55,.75,.95]); // 01 brain
+  add(0,1.13,.08,.11,.07,.065,[.95,.68,.3,.95]); // 02 thyroid
+  add(0,.94,.08,.052,.22,.052,[.76,.87,.96,.92]); // 03 trachea
+  add(-.19,.59,.10,.145,.285,.085,lung);add(.19,.59,.10,.145,.285,.085,lung); // 04-05 lungs
   const stopped=!!window.SpideyHeartStopped,rate=Number(window.SpideyHeartPulseRate||3.2),pulse=stopped?1:1+Math.sin(time*rate)*.085;
-  p.push(heartPart(-.055,.405,.355,.19*pulse,.22*pulse,.12*pulse,stopped?[.35,.12,.2,.96]:[1,.18,.36,.98])); // 06 heart
-  add(-.145,.075,.235,.205,.145,.095,[.72,.39,.19,.96]); // 07 liver
-  add(.145,.105,.24,.135,.17,.085,[.92,.48,.42,.95]); // 08 stomach
-  add(.30,.10,.22,.075,.11,.07,[.72,.32,.55,.95]); // 09 spleen
-  add(.02,-.04,.27,.20,.055,.05,tissue); // 10 pancreas
-  add(-.22,-.17,.21,.072,.13,.065,pink);add(.22,-.17,.21,.072,.13,.065,pink); // 11-12 kidneys
-  add(0,-.38,.26,.18,.18,.08,[.9,.62,.31,.9]); // 13 small intestine
-  add(0,-.37,.20,.24,.22,.055,[.7,.86,.62,.88]); // 14 large intestine
-  add(-.22,-.02,.26,.045,.08,.045,[.77,.84,.32,.95]); // 15 gallbladder
-  add(-.20,-.54,.23,.04,.08,.045,[.84,.49,.52,.95]); // 16 appendix
-  add(0,-.69,.23,.12,.095,.09,[.55,.83,.98,.95]); // 17 urinary bladder
-  add(0,.74,.25,.045,.19,.045,[.8,.63,.95,.92]); // 18 esophagus
+  p.push(heartPart(-.055,.405,.13,.19*pulse,.22*pulse,.12*pulse,stopped?[.35,.12,.2,.96]:[1,.18,.36,.98])); // 06 heart
+  add(-.145,.075,.08,.205,.145,.095,[.72,.39,.19,.96]); // 07 liver
+  add(.145,.105,.08,.135,.17,.085,[.92,.48,.42,.95]); // 08 stomach
+  add(.30,.10,.08,.075,.11,.07,[.72,.32,.55,.95]); // 09 spleen
+  add(.02,-.04,.08,.20,.055,.05,tissue); // 10 pancreas
+  add(-.22,-.17,.08,.072,.13,.065,pink);add(.22,-.17,.08,.072,.13,.065,pink); // 11-12 kidneys
+  add(0,-.38,.09,.18,.18,.08,[.9,.62,.31,.9]); // 13 small intestine
+  add(0,-.37,.07,.24,.22,.055,[.7,.86,.62,.88]); // 14 large intestine
+  add(-.22,-.02,.08,.045,.08,.045,[.77,.84,.32,.95]); // 15 gallbladder
+  add(-.20,-.54,.08,.04,.08,.045,[.84,.49,.52,.95]); // 16 appendix
+  add(0,-.69,.08,.12,.095,.09,[.55,.83,.98,.95]); // 17 urinary bladder
+  add(0,.74,.08,.045,.19,.045,[.8,.63,.95,.92]); // 18 esophagus
   for(let i=0;i<5;i++){const y=-.30-i*.045;p.push(rod(-.13,y,.13,y,.018,[.98,.75,.42,.85],.35))}
   p.push(rod(-.16,-.36,.16,-.36,.02,[.72,.95,.7,.86],.31));
  }
  if(L.arteries!==false){
   const c=[1,.24,.35,.9],lines=[[0,.86,0,-.98],[0,.83,-.28,.76],[-.28,.76,-.55,.35],[-.28,.76,-.18,.47],[0,.83,.28,.76],[.28,.76,.55,.35],[.28,.76,.18,.47],[0,.22,-.22,-.35],[-.22,-.35,-.20,-1.14],[0,.22,.22,-.35],[.22,-.35,.20,-1.14],[-.22,.42,-.32,.18],[.22,.42,.32,.18]];
-  lines.forEach(v=>p.push(rod(...v,.012,c,.49)));
+  lines.forEach(v=>p.push(rod(...v,.012,c,.10)));
  }
  if(L.veins!==false){
   const c=[.25,.58,1,.9],lines=[[-.035,.87,-.035,-.98],[-.035,.78,-.34,.67],[-.34,.67,-.58,.25],[-.035,.78,.25,.65],[.25,.65,.58,.25],[-.035,.25,-.26,-.38],[-.26,-.38,-.24,-1.12],[-.035,.25,.23,-.38],[.23,-.38,.24,-1.12],[-.15,.5,-.4,.35],[.15,.5,.4,.35]];
-  lines.forEach(v=>p.push(rod(...v,.010,c,.505)));
+  lines.forEach(v=>p.push(rod(...v,.010,c,.095)));
  }
- p.push(rod(-.035,.78,-.035,.58,.018,[1,.3,.4,.95],.56),rod(.045,.78,.045,.59,.016,[.3,.62,1,.95],.555));
+ p.push(rod(-.035,.78,-.035,.58,.018,[1,.3,.4,.95],.10),rod(.045,.78,.045,.59,.016,[.3,.62,1,.95],.10));
  return p;
 }
 function heartParts(time){
@@ -166,9 +169,14 @@ function mount(canvas,type){
   canvas.addEventListener('pointermove',e=>{if(!pointers.has(e.pointerId))return;const prev=pointers.get(e.pointerId);pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pointers.size>=2){const d=pointerDistance();if(pinchStart>0)zoom=Math.max(.72,Math.min(2.1,zoomStart*d/pinchStart));return}if(!drag)return;const dx=e.clientX-prev.x,dy=e.clientY-prev.y;lastX=e.clientX;lastY=e.clientY;yaw+=dx*.009;pitch=Math.max(-.9,Math.min(.9,pitch+dy*.008))});
   const stop=e=>{pointers.delete(e.pointerId);drag=pointers.size===1;if(drag){const p=[...pointers.values()][0];lastX=p.x;lastY=p.y}else{pinchStart=0;zoomStart=zoom}};canvas.addEventListener('pointerup',stop);canvas.addEventListener('pointercancel',stop);
   canvas.addEventListener('wheel',e=>{e.preventDefault();zoom=Math.max(.72,Math.min(2.1,zoom+(e.deltaY>0?-.08:.08)))},{passive:false});
-  let t0=performance.now();
+  let t0=performance.now(),lastDraw=0;
   function draw(now){
-   const rect=canvas.getBoundingClientRect();if(rect.width<2||rect.height<2){requestAnimationFrame(draw);return}const dpr=Math.min(1.7,window.devicePixelRatio||1),w=Math.max(1,Math.floor(rect.width*dpr)),h=Math.max(1,Math.floor(rect.height*dpr));
+   if(document.hidden){setTimeout(()=>requestAnimationFrame(draw),220);return}
+   if(now-lastDraw<34){requestAnimationFrame(draw);return}
+   lastDraw=now;
+   const rect=canvas.getBoundingClientRect();
+   if(rect.width<2||rect.height<2){setTimeout(()=>requestAnimationFrame(draw),160);return}
+   const dpr=Math.min(1.25,window.devicePixelRatio||1),w=Math.max(1,Math.floor(rect.width*dpr)),h=Math.max(1,Math.floor(rect.height*dpr));
    if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
    gl.viewport(0,0,w,h);gl.clearColor(type==='heart'?.045:.015,type==='heart'?.014:.045,type==='heart'?.06:.09,.12);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
    gl.useProgram(program);
@@ -179,7 +187,7 @@ function mount(canvas,type){
     gl.depthMask(false);bindMesh(humanGpu);
     const shellModel=global,shellMvp=mul(proj,mul(view,shellModel));
     gl.uniformMatrix4fv(um,false,shellMvp);gl.uniformMatrix4fv(uModel,false,shellModel);
-    gl.uniform4fv(uc,new Float32Array([.20,.74,1,.15]));
+    gl.uniform4fv(uc,new Float32Array([.10,.48,.82,.24]));
     gl.drawElements(gl.TRIANGLES,humanGpu.count,gl.UNSIGNED_SHORT,0);gl.depthMask(true);
    }
    const parts=type==='body'?bodyParts((now-t0)/1000):heartParts((now-t0)/1000);

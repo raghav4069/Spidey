@@ -136,7 +136,7 @@ jobs:
               @JavascriptInterface
               public String speakLocalized(String text, float rate, float pitch, String language) {
                   if (text == null || text.trim().isEmpty()) return "EMPTY";
-                  if (engine == null || !ready) return "NOT_READY";
+                  if (engine == null) return "UNAVAILABLE";
                   synchronized (this) {
                       pendingText = text;
                       pendingRate = Math.max(0.65f, Math.min(1.35f, rate));

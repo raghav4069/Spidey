@@ -74,6 +74,18 @@ window.onSpideyTtsState=function(state){
   else if(s)s.textContent='Android Text-to-speech failed. Check installed voice data and media volume.';
  }else if(state==='overlay-enabled'){const el=$('#overlayStatus');if(el)el.textContent='Floating JARVIS bubble is active. It pulses while speech is playing.'}
 };
+window.onSpideyTtsReady=function(ok,message){
+ const status=$('#aiStatus');
+ if(ok){
+  populateVoiceChoices();
+  if(status&&!nativeSpeechPending)status.textContent='Android Text-to-speech ready.';
+ }else{
+  const queued=nativeSpeechPending;
+  nativeSpeechPending=false;nativeSpeechStarted=false;
+  if(status)status.textContent=message||'Android voice engine unavailable; trying the installed browser voice.';
+  if(queued&&lastSpeechText)browserSpeak(lastSpeechText);
+ }
+};
 
 function tone(freq=520,duration=.12){if(!cfg.sound)return;try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;const c=new C(),o=c.createOscillator(),g=c.createGain();o.frequency.value=freq;o.type='sine';g.gain.setValueAtTime(.045,c.currentTime);g.gain.exponentialRampToValueAtTime(.001,c.currentTime+duration);o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+duration);o.onended=()=>c.close()}catch{}}
 function addMsg(who,t){const p=document.createElement('p');p.className='msg '+who;p.textContent=(who==='bot'?'SPIDEY: ':'YOU: ')+t;$('#log')?.append(p);if($('#log'))$('#log').scrollTop=$('#log').scrollHeight}
@@ -137,6 +149,10 @@ function runAdditionalCommand(t){
  ];
  for(const rule of rules)if(rule.phrases.some(p=>t.includes(p))){const on=toggleSystem(rule.id,rule.state);announce(systemCatalog.find(x=>x[0]===rule.id)[1]+' '+(on?'enabled':'disabled')+'.');if(rule.id==='energy-shield')action('shield');if(rule.id==='spider-sense-amplifier')action('sense');return true}
  return false;
+}
+function normalizeCommandText(input){
+ return String(input==null?'':input).toLowerCase().normalize('NFKC')
+  .replace(/[.,!?;:।]/g,' ').replace(/\s+/g,' ').trim();
 }
 function runCoreCommand(t){
  const q=String(t||'').toLowerCase().normalize('NFKC').replace(/[़]/g,'').replace(/[.,!?;:।]/g,' ').replace(/\s+/g,' ').trim();

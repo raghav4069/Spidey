@@ -92,3 +92,15 @@ button:active{transform:scale(.98)}
 .speech-language{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:12px 0;color:#b8d0e9;font-size:12px}
 .speech-language select{background:#0b1930;color:#e6f2ff;border:1px solid #8bcaff55;border-radius:9px;padding:8px}
 @media(max-width:520px){.bilingual-command-grid{grid-template-columns:1fr}}
+
+/* Full-size 3D canvases: preserve the full-height human silhouette on mobile. */
+.figure-wrap canvas,.heart-image-stage canvas{
+ position:absolute;inset:0;display:block;width:100%;height:100%;
+ touch-action:none;z-index:1;
+}
+.figure-wrap .orbit,.figure-wrap .orbit2{z-index:0;pointer-events:none}
+.figure-wrap .scanline,.figure-wrap .scanlabel,.heart-image-stage .heart-scanline,.model-overlay{
+ z-index:3;pointer-events:none;
+}
+.figure-wrap{isolation:isolate}
+.model-wrap{min-height:340px}

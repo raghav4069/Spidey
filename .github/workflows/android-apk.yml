@@ -57,7 +57,10 @@ jobs:
           import android.app.Activity;
           import android.media.AudioAttributes;
           import android.speech.tts.TextToSpeech;
-          import android.speech.tts.UtteranceProgressListener;\n          import android.speech.tts.Voice;\n          import org.json.JSONArray;\n          import org.json.JSONObject;
+          import android.speech.tts.UtteranceProgressListener;
+          import android.speech.tts.Voice;
+          import org.json.JSONArray;
+          import org.json.JSONObject;
           import android.webkit.JavascriptInterface;
           import android.webkit.WebView;
           import java.util.Locale;

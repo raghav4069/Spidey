@@ -1,6 +1,6 @@
 (()=>{'use strict';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
-let power=50,mode='Healing',recognition=null,listening=false,hyperTimer=null,cooldownTimer=null,hyperEnds=0,cooldownEnds=0,activeEnds=0,activeTimer=null,activeMilestone=false,webs=8,shield=100,sense='Standby',effects=true,chatHistory=[],selectedVoice='',selectedVoiceLang='',nativeSpeechPending=false,nativeSpeechStarted=false,lastSpeechText='',aiRequestSeq=0,aiAbort=null;
+let power=50,mode='Healing',recognition=null,listening=false,nativeListening=false,hyperTimer=null,cooldownTimer=null,hyperEnds=0,cooldownEnds=0,activeEnds=0,activeTimer=null,activeMilestone=false,webs=8,shield=100,sense='Standby',effects=true,chatHistory=[],selectedVoice='',selectedVoiceLang='',nativeSpeechPending=false,nativeSpeechStarted=false,lastSpeechText='',aiRequestSeq=0,aiAbort=null;
 const events=[];
 const cfg={voice:true,sound:true,reduced:false,rate:1};
 function logEvent(t){const stamp=new Date().toLocaleTimeString();events.unshift({stamp,t});events.splice(35);renderEvents()}
@@ -226,7 +226,8 @@ async function command(raw){
   const answer='Cloudflare AI error: '+detail;addMsg('bot',answer);say('I could not reach Cloudflare AI. '+detail);logEvent(answer);$('#aiStatus').textContent=answer;
  }finally{clearTimeout(timeout);if(aiAbort===controller)aiAbort=null}
 }
-function stopListen(){listening=false;if(recognition){try{recognition.onend=null;recognition.stop()}catch{}recognition=null}$('#micState').textContent='MIC OFF';$('#listen').textContent='Start listening';$('#aiStatus').textContent='Microphone off.'}
+function stopListen(){listening=false;if(nativeListening){try{window.SpideyNativeTts?.stopBackgroundListening?.()}catch{}nativeListening=false}if(recognition){try{recognition.onend=null;recognition.stop()}catch{}recognition=null}$('#micState').textContent='MIC OFF';$('#listen').textContent='Start listening';$('#aiStatus').textContent='Microphone off.'}
+window.onSpideyBackgroundSpeech=text=>{if(!nativeListening||!text)return;stopSpeech();command(String(text).trim())};
 $('#stop').onclick=()=>{stopListen();stopSpeech()};
 async function requestMicPermission(){
  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error('Microphone access is unavailable in this app runtime.');
@@ -241,6 +242,11 @@ $('#listen').onclick=async()=>{
  $('#listen').disabled=true;
  try{
   await requestMicPermission();
+  if(window.SpideyNativeTts&&typeof window.SpideyNativeTts.startBackgroundListening==='function'){
+   const result=window.SpideyNativeTts.startBackgroundListening();
+   if(result==='STARTING'){listening=true;nativeListening=true;$('#micState').textContent='LISTENING';$('#listen').textContent='Stop listening';$('#aiStatus').textContent='Background listening active. Android notification shows the microphone is on; swipe SPIDEY away from Recents or tap Stop to end.';return}
+   throw new Error(result==='MIC_PERMISSION_REQUIRED'?'Allow microphone permission in Android App info.':result);
+  }
   recognition=new SR();recognition.lang=$('#recognitionLanguage')?.value||localStorage.getItem('spidey-recognition-language')||'en-IN';recognition.continuous=true;recognition.interimResults=true;recognition.maxAlternatives=1;
   recognition.onresult=e=>{let finalText='';for(let i=e.resultIndex;i<e.results.length;i++){const result=e.results[i],spoken=result[0]?.transcript||'';if(!result.isFinal&&spoken.trim())stopSpeech();if(result.isFinal)finalText+=spoken+' '}if(finalText.trim()){stopSpeech();command(finalText.trim())}};
   recognition.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed'){stopListen();$('#micState').textContent='MIC BLOCKED';$('#aiStatus').textContent='Microphone permission denied. Allow it in Android App info > Permissions.';announce('Microphone permission is required. Please allow it in Android settings.')}else{$('#aiStatus').textContent='Mic issue: '+e.error+'. Check microphone permission.'}};

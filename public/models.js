@@ -23,17 +23,6 @@ function rod(x1,y1,x2,y2,r,color,z=.34){const dx=x2-x1,dy=y2-y1,len=Math.hypot(d
 function heartPart(x,y,z,sx,sy,sz,color){return {...part(x,y,z,sx,sy,sz,color),shape:'heart'}}
 function bodyParts(time){
  const p=[],add=(...a)=>p.push(part(...a)),L=window.SpideyAnatomyLayers||{};
- // Human silhouette: head, neck, shoulders, tapered torso, pelvis, arms, hands and legs.
- add(0,1.63,0,.27,.34,.23,bright);add(0,1.28,0,.105,.16,.12,cyan);add(0,.79,0,.43,.55,.25,blue);
- add(0,.63,.16,.36,.32,.13,cyan);add(0,.15,0,.34,.25,.22,blue);
- add(-.37,1.05,0,.23,.22,.22,bright);add(.37,1.05,0,.23,.22,.22,bright);
- add(-.53,.73,0,.17,.37,.16,cyan,-.09);add(.53,.73,0,.17,.37,.16,cyan,.09);
- add(-.64,.29,0,.135,.31,.13,blue,-.06);add(.64,.29,0,.135,.31,.13,blue,.06);
- add(-.68,-.03,.02,.15,.13,.14,bright);add(.68,-.03,.02,.15,.13,.14,bright);
- add(-.19,-.34,0,.19,.49,.19,blue,-.025);add(.19,-.34,0,.19,.49,.19,blue,.025);
- add(-.20,-.84,0,.145,.42,.15,cyan);add(.20,-.84,0,.145,.42,.15,cyan);
- add(-.21,-1.25,.05,.16,.13,.28,dark);add(.21,-1.25,.05,.16,.13,.28,dark);
- if(L.muscles!==false){add(-.28,.87,.22,.18,.23,.09,[.2,.68,.94,.52]);add(.28,.87,.22,.18,.23,.09,[.2,.68,.94,.52]);add(-.14,.35,.23,.13,.31,.08,[.18,.56,.85,.45]);add(.14,.35,.23,.13,.31,.08,[.18,.56,.85,.45]);}
  if(L.skeleton!==false){
   const bone=[.73,.88,1,.8];p.push(rod(0,1.27,0,.36,.018,bone,-.02),rod(-.31,1.02,.31,1.02,.018,bone,.10));
   for(let i=0;i<5;i++){const y=.90-i*.095,half=.23-i*.012;p.push(rod(-half,y,0,y-.035,.014,bone,.18),rod(0,y-.035,half,y,.014,bone,.18))}
@@ -44,14 +33,14 @@ function bodyParts(time){
   add(0,1.63,.235,.19,.21,.10,[.96,.55,.75,.95]); // 01 brain
   add(0,1.13,.23,.11,.07,.065,[.95,.68,.3,.95]); // 02 thyroid
   add(0,.94,.24,.052,.22,.052,[.76,.87,.96,.92]); // 03 trachea
-  add(-.20,.56,.25,.17,.29,.105,lung);add(.20,.56,.25,.17,.29,.105,lung); // 04-05 lungs
+  add(-.19,.59,.23,.145,.285,.085,lung);add(.19,.59,.23,.145,.285,.085,lung); // 04-05 lungs
   const stopped=!!window.SpideyHeartStopped,rate=Number(window.SpideyHeartPulseRate||3.2),pulse=stopped?1:1+Math.sin(time*rate)*.085;
-  p.push(heartPart(0,.39,.39,.21*pulse,.24*pulse,.13*pulse,stopped?[.35,.12,.2,.96]:[1,.18,.36,.98])); // 06 heart
-  add(-.23,.08,.235,.25,.16,.105,[.72,.39,.19,.96]); // 07 liver
-  add(.20,.10,.24,.15,.18,.09,[.92,.48,.42,.95]); // 08 stomach
-  add(.37,.11,.22,.085,.12,.08,[.72,.32,.55,.95]); // 09 spleen
+  p.push(heartPart(-.055,.405,.355,.19*pulse,.22*pulse,.12*pulse,stopped?[.35,.12,.2,.96]:[1,.18,.36,.98])); // 06 heart
+  add(-.145,.075,.235,.205,.145,.095,[.72,.39,.19,.96]); // 07 liver
+  add(.145,.105,.24,.135,.17,.085,[.92,.48,.42,.95]); // 08 stomach
+  add(.30,.10,.22,.075,.11,.07,[.72,.32,.55,.95]); // 09 spleen
   add(.02,-.04,.27,.20,.055,.05,tissue); // 10 pancreas
-  add(-.24,-.16,.21,.085,.14,.075,pink);add(.24,-.16,.21,.085,.14,.075,pink); // 11-12 kidneys
+  add(-.22,-.17,.21,.072,.13,.065,pink);add(.22,-.17,.21,.072,.13,.065,pink); // 11-12 kidneys
   add(0,-.38,.26,.18,.18,.08,[.9,.62,.31,.9]); // 13 small intestine
   add(0,-.37,.20,.24,.22,.055,[.7,.86,.62,.88]); // 14 large intestine
   add(-.22,-.02,.26,.045,.08,.045,[.77,.84,.32,.95]); // 15 gallbladder
@@ -94,6 +83,69 @@ function heartSurface(){
  const front=(rings+1)*(seg+1);for(let k=0;k<seg;k++){const a=rings*(seg+1)+k,b=front+rings*(seg+1)+k;idx.push(a,b,a+1,b,b+1,a+1)}
  return {p:new Float32Array(p),n:new Float32Array(n),i:new Uint16Array(idx)};
 }
+function humanShell(){
+ const p=[],n=[],ix=[];
+ const norm=v=>{const l=Math.hypot(v[0],v[1],v[2])||1;return [v[0]/l,v[1]/l,v[2]/l]};
+ const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+ function ellipsoid(cx,cy,cz,rx,ry,rz,lat=16,lon=24){
+  const base=p.length/3;
+  for(let y=0;y<=lat;y++){const phi=y/lat*Math.PI;
+   for(let x=0;x<=lon;x++){
+    const th=x/lon*Math.PI*2,s=Math.sin(phi),nx=-Math.cos(th)*s,ny=Math.cos(phi),nz=Math.sin(th)*s;
+    p.push(cx+rx*nx,cy+ry*ny,cz+rz*nz);n.push(...norm([nx/rx,ny/ry,nz/rz]));
+   }
+  }
+  for(let y=0;y<lat;y++)for(let x=0;x<lon;x++){const a=base+y*(lon+1)+x,b=a+lon+1;ix.push(a,b,a+1,b,b+1,a+1)}
+ }
+ function connect(a,b,segments){for(let j=0;j<segments;j++){const x=a+j,y=b+j;ix.push(x,y,x+1,y,y+1,x+1)}}
+ function loft(rings,segments=36){
+  const bases=[];
+  for(const [y,cx,rx,rz] of rings){
+   const base=p.length/3;
+   for(let j=0;j<=segments;j++){
+    const a=j/segments*Math.PI*2,c=Math.cos(a),s=Math.sin(a);
+    p.push(cx+rx*c,y,rz*s);n.push(...norm([c/Math.max(.04,rx),.03,s/Math.max(.04,rz)]));
+   }
+   bases.push(base);
+  }
+  for(let i=0;i<bases.length-1;i++)connect(bases[i],bases[i+1],segments);
+ }
+ function tube(a,b,r0,r1,depth=.86,segments=18){
+  const d=norm([b[0]-a[0],b[1]-a[1],b[2]-a[2]]);
+  let ref=[0,0,1];if(Math.abs(d[2])>.88)ref=[1,0,0];
+  const u=norm(cross(d,ref)),v=norm(cross(d,u)),bases=[],steps=14;
+  for(let i=0;i<=steps;i++){
+   const t=i/steps,center=[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t],radius=r0+(r1-r0)*t;
+   const base=p.length/3;
+   for(let j=0;j<=segments;j++){
+    const angle=j/segments*Math.PI*2,c=Math.cos(angle),s=Math.sin(angle);
+    p.push(center[0]+u[0]*c*radius+v[0]*s*radius*depth,center[1]+u[1]*c*radius+v[1]*s*radius*depth,center[2]+u[2]*c*radius+v[2]*s*radius*depth);
+    n.push(...norm([u[0]*c+v[0]*s,u[1]*c+v[1]*s,u[2]*c+v[2]*s]));
+   }
+   bases.push(base);
+  }
+  for(let i=0;i<bases.length-1;i++)connect(bases[i],bases[i+1],segments);
+ }
+ // Head, neck, chest, rib cage, abdomen and pelvis form a connected silhouette.
+ ellipsoid(0,1.61,0,.225,.29,.19,18,28);
+ tube([0,1.38,0],[0,1.16,0],.105,.11,.9);
+ loft([[1.19,0,.10,.105],[1.11,0,.27,.16],[.98,0,.355,.19],[.78,0,.34,.18],[.56,0,.29,.16],[.34,0,.245,.145],[.12,0,.255,.15],[-.08,0,.285,.16],[-.23,0,.23,.135]]);
+ for(const side of [-1,1]){
+  // Shoulder joints, arms and hands
+  ellipsoid(side*.34,.98,0,.16,.16,.155);
+  tube([side*.37,.98,0],[side*.53,.58,0],.135,.105,.92);
+  ellipsoid(side*.53,.57,0,.108,.11,.105);
+  tube([side*.53,.56,0],[side*.66,.12,.01],.105,.072,.9);
+  ellipsoid(side*.67,.055,.015,.078,.10,.08);
+  // Hips, thighs, knees, shins and feet
+  ellipsoid(side*.15,-.17,0,.16,.18,.145);
+  tube([side*.16,-.17,0],[side*.205,-.76,0],.155,.118,.92);
+  ellipsoid(side*.205,-.77,0,.12,.12,.115);
+  tube([side*.205,-.77,0],[side*.205,-1.33,0],.116,.078,.92);
+  ellipsoid(side*.205,-1.34,.075,.105,.09,.205);
+ }
+ return {p:new Float32Array(p),n:new Float32Array(n),i:new Uint16Array(ix)};
+}
 function mount(canvas,type){
  if(!canvas)return;
  let gl;try{gl=canvas.getContext('webgl',{alpha:true,antialias:true,powerPreference:'low-power'})}catch(e){return}
@@ -104,7 +156,7 @@ function mount(canvas,type){
   if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(program));
   const ap=gl.getAttribLocation(program,'aPosition'),an=gl.getAttribLocation(program,'aNormal');
   function uploadMesh(data){const vb=gl.createBuffer(),nb=gl.createBuffer(),ib=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,vb);gl.bufferData(gl.ARRAY_BUFFER,data.p,gl.STATIC_DRAW);gl.bindBuffer(gl.ARRAY_BUFFER,nb);gl.bufferData(gl.ARRAY_BUFFER,data.n,gl.STATIC_DRAW);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,data.i,gl.STATIC_DRAW);return {vb,nb,ib,count:data.i.length}}
-  const sphereGpu=uploadMesh(sphere()),heartGpu=uploadMesh(heartSurface());
+  const sphereGpu=uploadMesh(sphere()),heartGpu=uploadMesh(heartSurface()),humanGpu=uploadMesh(humanShell());
   function bindMesh(gpu){gl.bindBuffer(gl.ARRAY_BUFFER,gpu.vb);gl.enableVertexAttribArray(ap);gl.vertexAttribPointer(ap,3,gl.FLOAT,false,0,0);gl.bindBuffer(gl.ARRAY_BUFFER,gpu.nb);gl.enableVertexAttribArray(an);gl.vertexAttribPointer(an,3,gl.FLOAT,false,0,0);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gpu.ib)}
   const um=gl.getUniformLocation(program,'uMvp'),uModel=gl.getUniformLocation(program,'uModel'),uc=gl.getUniformLocation(program,'uColor'),ul=gl.getUniformLocation(program,'uLight');
   gl.enable(gl.DEPTH_TEST);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
@@ -123,6 +175,13 @@ function mount(canvas,type){
    const proj=perspective(Math.PI/4,w/h,.1,100),view=trans(0,0,type==='body'?-6.1/zoom:-4.9/zoom);
    const global=mul(ry(yaw+(drag?0:Math.sin((now-t0)*.00025)*.05)),rx(pitch));
    gl.uniform3f(ul,-3,4,5);
+   if(type==='body'){
+    gl.depthMask(false);bindMesh(humanGpu);
+    const shellModel=global,shellMvp=mul(proj,mul(view,shellModel));
+    gl.uniformMatrix4fv(um,false,shellMvp);gl.uniformMatrix4fv(uModel,false,shellModel);
+    gl.uniform4fv(uc,new Float32Array([.20,.74,1,.15]));
+    gl.drawElements(gl.TRIANGLES,humanGpu.count,gl.UNSIGNED_SHORT,0);gl.depthMask(true);
+   }
    const parts=type==='body'?bodyParts((now-t0)/1000):heartParts((now-t0)/1000);
    for(const o of parts){
     const gpu=o.shape==='heart'?heartGpu:sphereGpu;bindMesh(gpu);

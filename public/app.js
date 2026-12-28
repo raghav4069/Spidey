@@ -11,20 +11,37 @@ function loadTtsVoices(){if(!('speechSynthesis'in window))return;ttsVoices=speec
 if('speechSynthesis'in window){loadTtsVoices();speechSynthesis.onvoiceschanged=loadTtsVoices}
 function say(t){
  if(!cfg.voice)return;
- if(!('speechSynthesis'in window)||!('SpeechSynthesisUtterance'in window)){const s=$('#aiStatus');if(s)s.textContent='Text-to-speech is unavailable in this Android WebView. Check Android Text-to-speech settings.';return}
+ const text=String(t||'').trim();if(!text)return;
+ const status=$('#aiStatus');
+ const native=window.SpideyNativeTts;
+ if(native&&typeof native.speak==='function'){
+  try{const result=native.speak(text,Number(cfg.rate)||1,.94);if(result!=='UNAVAILABLE'){if(status)status.textContent='JARVIS voice queued through Android Text-to-Speech.';return;}}catch(e){if(status)status.textContent='Native speech issue: '+(e.message||'unknown')+'; trying browser speech.';}
+ }
+ if(!('speechSynthesis'in window)||!('SpeechSynthesisUtterance'in window)){
+  if(status)status.textContent='Speech output is unavailable. Install or enable an Android Text-to-speech engine in system settings.';return;
+ }
  const synth=window.speechSynthesis;
  try{
   synth.cancel();synth.resume();loadTtsVoices();
-  const u=new SpeechSynthesisUtterance(String(t));u.lang='en-IN';u.rate=cfg.rate;u.pitch=.94;u.volume=1;
+  const u=new SpeechSynthesisUtterance(text);u.lang='en-IN';u.rate=cfg.rate;u.pitch=.94;u.volume=1;
   const voice=ttsVoices.find(v=>/^en-IN$/i.test(v.lang))||ttsVoices.find(v=>/^en-(GB|US)$/i.test(v.lang))||ttsVoices.find(v=>/^en/i.test(v.lang));
   if(voice)u.voice=voice;
-  u.onstart=()=>{const s=$('#aiStatus');if(s)s.textContent='JARVIS speaking'+(voice?' • '+voice.name:'')+'. Audio follows your Android output route.'};
-  u.onend=()=>{const s=$('#aiStatus');if(s)s.textContent='JARVIS voice ready.'};
-  u.onerror=e=>{const s=$('#aiStatus');if(s)s.textContent='JARVIS speech error: '+(e.error||'unknown')+'. Check Android Text-to-speech output and headset media audio.';logEvent('Speech output error: '+(e.error||'unknown'))};
-  synth.speak(u);
-  setTimeout(()=>{if(synth.paused||synth.pending)synth.resume()},250);
- }catch(e){const s=$('#aiStatus');if(s)s.textContent='Unable to start JARVIS speech: '+(e.message||'unknown error')}
+  u.onstart=()=>{if(status)status.textContent='JARVIS speaking'+(voice?' • '+voice.name:'')+'.'};
+  u.onend=()=>{if(status)status.textContent='JARVIS voice ready.'};
+  u.onerror=e=>{if(status)status.textContent='Speech error: '+(e.error||'unknown')+'. Check the Android Text-to-speech engine.';logEvent('Speech output error: '+(e.error||'unknown'))};
+  synth.speak(u);setTimeout(()=>{if(synth.paused)synth.resume()},300);
+ }catch(e){if(status)status.textContent='Unable to start JARVIS speech: '+(e.message||'unknown error');}
 }
+window.onSpideyTtsState=function(state){
+ const s=$('#aiStatus');if(!s)return;
+ if(state==='started')s.textContent='JARVIS speaking through Android Text-to-speech.';
+ else if(state==='done')s.textContent='JARVIS voice ready.';
+ else if(state==='error')s.textContent='Android Text-to-speech reported an output error. Check the system TTS engine and audio volume.';
+};
+window.onSpideyTtsReady=function(ok,detail){
+ const s=$('#aiStatus');if(s)s.textContent=ok?'Native Android voice engine ready.':('Android voice engine unavailable: '+(detail||'check system Text-to-speech settings')+'.');
+ logEvent(ok?'Native Android Text-to-speech ready':'Native Android Text-to-speech unavailable');
+};
 function tone(freq=520,duration=.12){if(!cfg.sound)return;try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;const c=new C(),o=c.createOscillator(),g=c.createGain();o.frequency.value=freq;o.type='sine';g.gain.setValueAtTime(.045,c.currentTime);g.gain.exponentialRampToValueAtTime(.001,c.currentTime+duration);o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+duration);o.onended=()=>c.close()}catch{}}
 function addMsg(who,t){const p=document.createElement('p');p.className='msg '+who;p.textContent=(who==='bot'?'SPIDEY: ':'YOU: ')+t;$('#log')?.append(p);if($('#log'))$('#log').scrollTop=$('#log').scrollHeight}
 function announce(t){addMsg('bot',t);say(t);logEvent(t)}
@@ -37,8 +54,8 @@ function setMode(m,quiet=false){if(m==='Hyper Power'&&cooldownEnds>Date.now()){a
 function report(){const zones=['Head zone','Core zone','Left arm','Right arm','Left leg','Right leg'];const vals=['Stable','Ready','Charged','Standby','Cool effect','Glow effect'];const rows=zones.map(z=>z+' — '+vals[Math.floor(Math.random()*vals.length)]);const t=rows.join(' · ')+' · Shield '+(80+Math.floor(Math.random()*21))+'% · Virtual power '+power+'%. These are generated game values only.';$('#reportText').textContent=t;const h=$('#reportHistory');if(h){const d=document.createElement('div');d.className='historyitem';d.textContent=new Date().toLocaleString()+' — '+t;h.prepend(d)}addMsg('bot','Avatar report generated. All readings are fictional game values.');logEvent('Avatar scan report generated');tone(680)}
 function scan(){const stage=$('#avatarStage')||$('#scannerStage');stage?.classList.add('scanning');$('#scanLabel').textContent='SCANNING AVATAR…';const names=['HEAD','CORE','LEFT ARM','RIGHT ARM','LEFT LEG','RIGHT LEG','SHIELD GRID','ENERGY CELL'];let i=0;const results=$('#scanResults');if(results)results.innerHTML=names.map(n=>'<div>'+n+' <b>SCANNING</b></div>').join('');const interval=setInterval(()=>{if(results&&results.children[i])results.children[i].querySelector('b').textContent=['READY','STABLE','CHARGED','ONLINE'][Math.floor(Math.random()*4)];i++;if(i>=names.length){clearInterval(interval);stage?.classList.remove('scanning');$('#scanLabel').textContent='SCAN COMPLETE';report();announce('Avatar scan complete. Fictional game systems nominal.')}},380);tone(760,.2);logEvent('Avatar scan sequence started')}
 function action(a){if(a==='scan'){scan();return}if(a==='sense'){sense='Active';$('#senseValue').textContent='Active';$('#systemLine').textContent='SPIDER SENSE: ALERT PULSE';$('#avatarStage')?.classList.add('alert');setTimeout(()=>$('#avatarStage')?.classList.remove('alert'),1800);tone(980,.25);announce('Spider-sense simulation activated. Alert pulse detected.');return}if(a==='web'){if(webs<=0){announce('Virtual web cartridges empty. Reloading.');webs=8}else webs--;$('#webValue').textContent=webs+' / 8';$('#systemLine').textContent='WEB SHOOTER: LAUNCH SEQUENCE';$('#avatarStage')?.classList.add('webshot');setTimeout(()=>$('#avatarStage')?.classList.remove('webshot'),900);tone(320,.2);announce('Virtual web shooter fired. '+webs+' cartridges remaining.');return}if(a==='shield'){shield=Math.max(0,shield-3);$('#shieldValue').textContent=shield+'%';$('#systemLine').textContent='SHIELD GRID: '+shield+'%';announce('Virtual shield deployed. Integrity '+shield+' percent.');return}if(a==='boost'){setPower(Math.min(100,power+10),true);$('#avatarStage')?.classList.add('hyper');setTimeout(()=>$('#avatarStage')?.classList.remove('hyper'),1200);announce('Suit boost simulation engaged. Output '+power+' percent.');return}if(a==='stop'){stopAll();return}}
-function stopAll(){stopListen();if('speechSynthesis'in window)speechSynthesis.cancel();effects=false;$('#systemLine').textContent='ALL VIRTUAL EFFECTS STOPPED';$('#avatarStage')?.classList.remove('hyper','alert','webshot','scanning');announce('All simulation effects stopped.');tone(220)}
-function navigate(page){$$('.page').forEach(p=>p.classList.toggle('active',p.id==='page-'+page));$$('#nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===page));const labels={dashboard:['Command centre','Your suit. Your simulation. Your commands.'],power:['Power modes','Configure virtual output and timed modes.'],scanner:['Avatar scanner','Inspect your fictional holographic suit.'],reports:['Reports & logs','Review generated mission activity.'],shortcuts:['Voice shortcuts','Command SPIDEY hands-free.'],settings:['Settings','Tune your command centre experience.']};$('#pageTitle').textContent=labels[page][0];$('#pageSubtitle').textContent=labels[page][1]}
+function stopAll(){stopListen();if('speechSynthesis'in window)speechSynthesis.cancel();try{window.SpideyNativeTts?.stop()}catch{}effects=false;$('#systemLine').textContent='ALL VIRTUAL EFFECTS STOPPED';$('#avatarStage')?.classList.remove('hyper','alert','webshot','scanning');announce('All simulation effects stopped.');tone(220)}
+function navigate(page){$$('.page').forEach(p=>p.classList.toggle('active',p.id==='page-'+page));$$('#nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===page));const labels={dashboard:['Command centre','Your suit. Your simulation. Your commands.'],power:['Power modes','Configure virtual output and timed modes.'],scanner:['3D avatar scanner','Rotate and inspect your fictional suit model.'],heart:['3D heart simulator','Rotate the fictional heart core model and inspect game status.'],reports:['Reports & logs','Review generated mission activity.'],shortcuts:['Voice shortcuts','Command SPIDEY hands-free.'],settings:['Settings','Tune your command centre experience.']};$('#pageTitle').textContent=labels[page][0];$('#pageSubtitle').textContent=labels[page][1]}
 async function command(raw){const t=raw.toLowerCase().trim();if(!t)return;addMsg('user',raw);let n=t.match(/(?:power|set power)(?:\s+to)?\s+(\d{1,3})/);if(n){setPower(+n[1]);return}if(t.includes('open dashboard')||t.includes('go home')){navigate('dashboard');announce('Dashboard opened.');return}if(t.includes('open heart')||t.includes('heart monitor')){navigate('heart');updateHeartMonitor();return}if(t.includes('open scanner')){navigate('scanner');scan();return}if(t.includes('open report')){navigate('reports');return}if(t.includes('open setting')){navigate('settings');return}if(t.includes('extreme healing'))return setMode('Extreme Healing');if(t.includes('medium mode')||t==='medium')return setMode('Medium Mode');if(t.includes('healing'))return setMode('Healing');if(t.includes('lower power'))return setMode('Lower Power');if(t.includes('higher power'))return setMode('Higher Power');if(t.includes('hyper'))return setMode('Hyper Power');if(t.includes('scan')||t.includes('body report')||t.includes('report')){scan();return}if(t.includes('energy')||t.includes('status')){announce('Virtual suit output is '+power+' percent. Current mode is '+mode+'.');return}if(t.includes('spider sense'))return action('sense');if(t.includes('web shooter')||t==='web')return action('web');if(t.includes('shield'))return action('shield');if(t.includes('boost'))return action('boost');if(t.includes('stop everything')||t==='stop')return stopAll();
 try{const endpoint=window.SPIDEY_AI_ENDPOINT||'https://spidey-ai-api.rgaur8321.workers.dev';const r=await fetch(endpoint+'/api/chat',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({message:raw,context:{power,mode}})});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||('Cloud AI request failed (HTTP '+r.status+').'));if(typeof d.reply!=='string'||!d.reply.trim())throw new Error(d.error||'Cloud AI returned an empty reply.');const answer=d.reply.trim();addMsg('bot',answer);say(answer);logEvent('Cloud AI response received')}catch(err){const answer='Cloud AI error: '+(err&&err.message?err.message:'Unable to reach the AI service.');addMsg('bot',answer);say('Cloud AI connection problem. '+(err&&err.message?err.message:'Please try again.'));logEvent(answer)}}
 function stopListen(){listening=false;if(recognition){try{recognition.onend=null;recognition.stop()}catch{}recognition=null}$('#micState').textContent='MIC OFF';$('#listen').textContent='Start listening';$('#aiStatus').textContent='Microphone off.'}
@@ -119,7 +136,51 @@ function simTick(){
  }
  saveSim();
 }
+/* Fictional suit thermal and overload simulation */
+const thermalKey='spidey-thermal-v1';
+let thermalHeat=20,overload=0,recentModeChanges=[],lastRapidAlarm=0,thermalAlarm=0,overloadAlarm=0;
+try{const ts=JSON.parse(localStorage.getItem(thermalKey)||'null');if(ts){thermalHeat=Math.max(0,Math.min(100,Number(ts.heat)||20));overload=Math.max(0,Math.min(100,Number(ts.load)||0));}}catch{}
+function saveThermals(){try{localStorage.setItem(thermalKey,JSON.stringify({heat:thermalHeat,load:overload}))}catch{}}
+function renderThermals(){
+ const heat=Math.round(thermalHeat),load=Math.round(Math.max(overload,power*.58));
+ const h=$('#suitHeatValue'),hf=$('#suitHeatFill'),l=$('#overloadValue'),lf=$('#overloadFill'),st=$('#thermalStatus'),banner=$('#alarmBanner');
+ if(h)h.textContent=heat+'%';if(hf)hf.style.width=heat+'%';if(l)l.textContent=Math.round(load)+'%';if(lf)lf.style.width=load+'%';
+ document.body.classList.toggle('thermal-warning',heat>=65||load>=78);
+ document.body.classList.toggle('thermal-critical',heat>=88||load>=94);
+ if(st)st.textContent=heat>=88?'OVERHEATED':heat>=65?'WARMING':load>=94?'OVERLOADED':'COOL / STABLE';
+ if(banner){banner.hidden=!(heat>=65||load>=78);banner.textContent=heat>=88?'THERMAL CRITICAL • Cooling systems engaged':load>=94?'POWER OVERLOAD • Reduce virtual output':'THERMAL WARNING • Suit heat rising';}
+}
+function recordModeSwitch(nextMode){
+ const now=Date.now();recentModeChanges=recentModeChanges.filter(t=>now-t<12000);recentModeChanges.push(now);
+ const rapid=recentModeChanges.length>=3;
+ thermalHeat=Math.min(100,thermalHeat+(rapid?19:7)+(nextMode==='Hyper Power'?10:0));
+ overload=Math.min(100,overload+(rapid?27:7)+(nextMode==='Hyper Power'?12:0));
+ if(rapid&&now-lastRapidAlarm>9000){
+  lastRapidAlarm=now;thermalAlarm=Math.max(thermalAlarm,1);
+  announce('Did we just change the mode? Rapid mode switching is heating the suit. Cooling systems are engaging. This is a fictional game warning.');
+ }
+ if(thermalHeat>=88&&thermalAlarm<2){
+  thermalAlarm=2;tone(180,.35);announce('Critical suit overheat warning. Virtual output is throttled until the cooling system lowers the heat.');
+ }else if(thermalHeat>=65&&thermalAlarm<1){
+  thermalAlarm=1;tone(340,.22);announce('Suit temperature warning. Heat is rising. Consider switching to a lower power mode.');
+ }
+ if(overload>=94&&overloadAlarm<1){overloadAlarm=1;tone(210,.35);announce('Power overload warning. Virtual suit load is critical. Reduce the power setting.');}
+ saveThermals();renderThermals();
+}
+function thermalTick(){
+ const dt=1;
+ thermalHeat=Math.max(18,Math.min(100,thermalHeat-(mode==='Hyper Power'?.015:.11)+(mode==='Hyper Power'?.09:0)+(power>80?.025:0)));
+ overload=Math.max(0,overload-.42);
+ const load=Math.max(overload,power*.58);
+ if(thermalHeat>=88&&thermalAlarm<2){thermalAlarm=2;tone(180,.35);announce('Critical suit overheat warning. Cooling systems engaged. Hyper Power will remain unavailable until the suit cools.');}
+ else if(thermalHeat>=65&&thermalAlarm<1){thermalAlarm=1;tone(340,.2);announce('Thermal warning. Suit heat is rising. Reduce output or switch to a cooling mode.');}
+ if(load>=94&&overloadAlarm<1){overloadAlarm=1;tone(210,.3);announce('Power overload alarm. Reduce virtual suit output.');}
+ if(thermalHeat<54)thermalAlarm=0;if(load<72)overloadAlarm=0;
+ saveThermals();renderThermals();
+}
 function setMode(m,quiet=false){
+ if(m==='Hyper Power'&&thermalHeat>=88){announce('Hyper Power is temporarily locked by the suit cooling system. Wait until the fictional heat level drops below 88 percent.');return}
+ if(m!==mode)recordModeSwitch(m);
  if(m==='Hyper Power'&&cooldownEnds>Date.now()){announce('Hyper mode is cooling down. Please wait.');return}
  if(m==='Healing'||m==='Extreme Healing'){simState.healFrom=simState.health;simState.healAnnounced=false;}
  mode=m;simState.active=m;simState.last=Date.now();saveSim();
@@ -136,8 +197,8 @@ function setMode(m,quiet=false){
  if(!quiet)announce(m+' activated. Previous mode progress and avatar damage are retained.');
  renderIntegrity();updateHeartMonitor();tickTimers();
 }
-setInterval(simTick,1000);
+setInterval(simTick,1000);setInterval(thermalTick,1000);
 
 logEvent('SPIDEY command centre initialized');renderEvents();
-renderIntegrity();updateHeartMonitor();
+renderIntegrity();updateHeartMonitor();renderThermals();
 })();

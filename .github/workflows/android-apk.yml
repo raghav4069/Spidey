@@ -45,6 +45,7 @@ jobs:
           permissions = """
               <uses-permission android:name="android.permission.RECORD_AUDIO" />
               <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+              <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
           """
           s = s[:end] + permissions + s[end:]
           p.write_text(s)
@@ -55,6 +56,23 @@ jobs:
           package com.raghav.spidey;
 
           import android.app.Activity;
+          import android.animation.ObjectAnimator;
+          import android.animation.PropertyValuesHolder;
+          import android.animation.ValueAnimator;
+          import android.content.Intent;
+          import android.graphics.Color;
+          import android.graphics.PixelFormat;
+          import android.graphics.drawable.GradientDrawable;
+          import android.net.Uri;
+          import android.os.Build;
+          import android.provider.Settings;
+          import android.view.Gravity;
+          import android.view.MotionEvent;
+          import android.view.View;
+          import android.view.WindowManager;
+          import android.view.animation.AccelerateDecelerateInterpolator;
+          import android.widget.FrameLayout;
+          import android.widget.TextView;
           import android.media.AudioAttributes;
           import android.speech.tts.TextToSpeech;
           import android.speech.tts.UtteranceProgressListener;
@@ -74,6 +92,11 @@ jobs:
               private String pendingText = "";
               private float pendingRate = 1.0f;
               private float pendingPitch = 0.94f;
+              private WindowManager windowManager;
+              private FrameLayout floatingBubble;
+              private WindowManager.LayoutParams bubbleParams;
+              private ObjectAnimator bubblePulse;
+              private boolean bubbleSpeaking = false;
 
               public SpideyNativeTts(Activity activity, WebView webView) {
                   this.activity = activity;
@@ -90,9 +113,9 @@ jobs:
                               .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
                               .build());
                           engine.setOnUtteranceProgressListener(new UtteranceProgressListener() {
-                              @Override public void onStart(String id) { notifyJs("started"); }
-                              @Override public void onDone(String id) { notifyJs("done"); }
-                              @Override public void onError(String id) { notifyJs("error"); }
+                              @Override public void onStart(String id) { setBubbleSpeaking(true); notifyJs("started"); }
+                              @Override public void onDone(String id) { setBubbleSpeaking(false); notifyJs("done"); }
+                              @Override public void onError(String id) { setBubbleSpeaking(false); notifyJs("error"); }
                           });
                           notifyReady(true, "Android Text-to-speech ready");
                           flushPending();
@@ -105,6 +128,7 @@ jobs:
               @JavascriptInterface
               public String speak(String text, float rate, float pitch) {
                   if (text == null || text.trim().isEmpty()) return "EMPTY";
+                  if (engine == null || !ready) return "NOT_READY";
                   synchronized (this) {
                       pendingText = text;
                       pendingRate = Math.max(0.75f, Math.min(1.25f, rate));
@@ -147,7 +171,151 @@ jobs:
               }
 
               @JavascriptInterface
+              public String enableFloatingBubble() {
+                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !Settings.canDrawOverlays(activity)) {
+                      try {
+                          Intent intent = new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                              Uri.parse("package:" + activity.getPackageName()));
+                          activity.startActivity(intent);
+                          return "PERMISSION_REQUIRED";
+                      } catch (Exception e) { return "UNAVAILABLE"; }
+                  }
+                  activity.getSharedPreferences("spidey_prefs", Activity.MODE_PRIVATE)
+                      .edit().putBoolean("floating_bubble", true).apply();
+                  activity.runOnUiThread(this::showFloatingBubble);
+                  return "ENABLED";
+              }
+
+              @JavascriptInterface
+              public String disableFloatingBubble() {
+                  activity.getSharedPreferences("spidey_prefs", Activity.MODE_PRIVATE)
+                      .edit().putBoolean("floating_bubble", false).apply();
+                  activity.runOnUiThread(this::removeFloatingBubble);
+                  return "DISABLED";
+              }
+
+              private boolean hasOverlayPermission() {
+                  return Build.VERSION.SDK_INT < Build.VERSION_CODES.M || Settings.canDrawOverlays(activity);
+              }
+
+              private int dp(float value) {
+                  return (int)(value * activity.getResources().getDisplayMetrics().density + 0.5f);
+              }
+
+              private void showFloatingBubble() {
+                  if (!hasOverlayPermission() || floatingBubble != null) return;
+                  try {
+                      windowManager = (WindowManager) activity.getSystemService(Activity.WINDOW_SERVICE);
+                      floatingBubble = new FrameLayout(activity);
+                      GradientDrawable background = new GradientDrawable();
+                      background.setShape(GradientDrawable.OVAL);
+                      background.setColor(Color.rgb(8, 22, 45));
+                      background.setStroke(dp(2), Color.rgb(79, 221, 255));
+                      floatingBubble.setBackground(background);
+                      TextView label = new TextView(activity);
+                      label.setText("S");
+                      label.setTextColor(Color.WHITE);
+                      label.setTextSize(21);
+                      label.setGravity(Gravity.CENTER);
+                      floatingBubble.addView(label, new FrameLayout.LayoutParams(-1, -1));
+                      int type = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
+                          ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
+                          : WindowManager.LayoutParams.TYPE_PHONE;
+                      bubbleParams = new WindowManager.LayoutParams(dp(60), dp(60), type,
+                          WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE |
+                          WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
+                          PixelFormat.TRANSLUCENT);
+                      bubbleParams.gravity = Gravity.TOP | Gravity.START;
+                      bubbleParams.x = dp(18);
+                      bubbleParams.y = dp(210);
+                      floatingBubble.setOnTouchListener(new View.OnTouchListener() {
+                          private float downX, downY;
+                          private int startX, startY;
+                          private boolean moved;
+                          @Override public boolean onTouch(View v, MotionEvent event) {
+                              switch (event.getAction()) {
+                                  case MotionEvent.ACTION_DOWN:
+                                      downX = event.getRawX();
+                                      downY = event.getRawY();
+                                      startX = bubbleParams.x;
+                                      startY = bubbleParams.y;
+                                      moved = false;
+                                      return true;
+                                  case MotionEvent.ACTION_MOVE:
+                                      float dx = event.getRawX() - downX;
+                                      float dy = event.getRawY() - downY;
+                                      if (Math.abs(dx) + Math.abs(dy) > dp(5)) moved = true;
+                                      bubbleParams.x = startX + (int) dx;
+                                      bubbleParams.y = startY + (int) dy;
+                                      try { windowManager.updateViewLayout(floatingBubble, bubbleParams); } catch (Exception ignored) {}
+                                      return true;
+                                  case MotionEvent.ACTION_UP:
+                                      if (!moved) {
+                                          Intent launch = activity.getPackageManager().getLaunchIntentForPackage(activity.getPackageName());
+                                          if (launch != null) {
+                                              launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+                                              activity.startActivity(launch);
+                                          }
+                                      }
+                                      return true;
+                              }
+                              return true;
+                          }
+                      });
+                      windowManager.addView(floatingBubble, bubbleParams);
+                      if (bubbleSpeaking) startBubblePulse();
+                  } catch (Exception e) {
+                      floatingBubble = null;
+                      bubbleParams = null;
+                      notifyJs("error");
+                  }
+              }
+
+              private void setBubbleSpeaking(boolean speaking) {
+                  bubbleSpeaking = speaking;
+                  activity.runOnUiThread(() -> {
+                      boolean enabled = activity.getSharedPreferences("spidey_prefs", Activity.MODE_PRIVATE)
+                          .getBoolean("floating_bubble", false);
+                      if (!enabled) return;
+                      if (floatingBubble == null) showFloatingBubble();
+                      if (speaking) startBubblePulse(); else stopBubblePulse();
+                  });
+              }
+
+              private void startBubblePulse() {
+                  if (floatingBubble == null || bubblePulse != null) return;
+                  bubblePulse = ObjectAnimator.ofPropertyValuesHolder(floatingBubble,
+                      PropertyValuesHolder.ofFloat(View.SCALE_X, 1.0f, 1.22f),
+                      PropertyValuesHolder.ofFloat(View.SCALE_Y, 1.0f, 1.22f),
+                      PropertyValuesHolder.ofFloat(View.ALPHA, 0.85f, 1.0f));
+                  bubblePulse.setDuration(520);
+                  bubblePulse.setRepeatCount(ValueAnimator.INFINITE);
+                  bubblePulse.setRepeatMode(ValueAnimator.REVERSE);
+                  bubblePulse.setInterpolator(new AccelerateDecelerateInterpolator());
+                  bubblePulse.start();
+              }
+
+              private void stopBubblePulse() {
+                  if (bubblePulse != null) { bubblePulse.cancel(); bubblePulse = null; }
+                  if (floatingBubble != null) {
+                      floatingBubble.setScaleX(1f);
+                      floatingBubble.setScaleY(1f);
+                      floatingBubble.setAlpha(1f);
+                  }
+              }
+
+              private void removeFloatingBubble() {
+                  stopBubblePulse();
+                  if (floatingBubble != null && windowManager != null) {
+                      try { windowManager.removeView(floatingBubble); } catch (Exception ignored) {}
+                  }
+                  floatingBubble = null;
+                  bubbleParams = null;
+              }
+
+              @JavascriptInterface
               public String stop() {
+                  setBubbleSpeaking(false);
                   activity.runOnUiThread(() -> {
                       if (engine != null && ready) engine.stop();
                   });
@@ -167,7 +335,8 @@ jobs:
                   }
                   engine.setSpeechRate(rate);
                   engine.setPitch(pitch);
-                  engine.speak(text, TextToSpeech.QUEUE_FLUSH, null, UUID.randomUUID().toString());
+                  int result = engine.speak(text, TextToSpeech.QUEUE_FLUSH, null, UUID.randomUUID().toString());
+                  if (result == TextToSpeech.ERROR) { setBubbleSpeaking(false); notifyJs("error"); }
               }
 
               private void notifyJs(String state) {
@@ -182,6 +351,7 @@ jobs:
               }
 
               public void shutdown() {
+                  activity.runOnUiThread(this::removeFloatingBubble);
                   ready = false;
                   if (engine != null) {
                       engine.stop();

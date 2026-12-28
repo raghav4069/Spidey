@@ -1,6 +1,6 @@
 (()=>{'use strict';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
-let power=50,mode='Healing',recognition=null,listening=false,hyperTimer=null,cooldownTimer=null,hyperEnds=0,cooldownEnds=0,activeEnds=0,activeTimer=null,activeMilestone=false,webs=8,shield=100,sense='Standby',effects=true,chatHistory=[],selectedVoice='';
+let power=50,mode='Healing',recognition=null,listening=false,hyperTimer=null,cooldownTimer=null,hyperEnds=0,cooldownEnds=0,activeEnds=0,activeTimer=null,activeMilestone=false,webs=8,shield=100,sense='Standby',effects=true,chatHistory=[],selectedVoice='',selectedVoiceLang='',nativeSpeechPending=false,nativeSpeechStarted=false,lastSpeechText='',aiRequestSeq=0,aiAbort=null;
 const events=[];
 const cfg={voice:true,sound:true,reduced:false,rate:1};
 function logEvent(t){const stamp=new Date().toLocaleTimeString();events.unshift({stamp,t});events.splice(35);renderEvents()}
@@ -14,8 +14,8 @@ function populateVoiceChoices(){
  if(!voices.length)voices=ttsVoices.map(v=>({name:v.name,lang:v.lang||'unknown'}));
  const keep=selectedVoice||localStorage.getItem('spidey-voice-name')||'';select.innerHTML='';
  const def=document.createElement('option');def.value='';def.textContent='System default voice';select.append(def);
- voices.forEach(v=>{const o=document.createElement('option');o.value=v.name;o.textContent=v.name+' ('+v.lang+')';select.append(o)});
- selectedVoice=voices.some(v=>v.name===keep)?keep:'';select.value=selectedVoice;
+ voices.forEach(v=>{const o=document.createElement('option');o.value=v.name;o.dataset.lang=v.lang;o.textContent=v.name+' ('+v.lang+')';select.append(o)});
+ selectedVoice=voices.some(v=>v.name===keep)?keep:'';select.value=selectedVoice;selectedVoiceLang=voices.find(v=>v.name===selectedVoice)?.lang||'';
  if(selectedVoice&&window.SpideyNativeTts?.setVoice)try{window.SpideyNativeTts.setVoice(selectedVoice)}catch{}
 }
 if('speechSynthesis'in window){loadTtsVoices();speechSynthesis.onvoiceschanged=loadTtsVoices}
@@ -24,41 +24,55 @@ function setSpeechUI(active){
  const status=$('#aiStatus');if(status&&active)status.textContent='JARVIS is speaking…';
 }
 function stopSpeech(){
+ nativeSpeechPending=false;nativeSpeechStarted=false;
  try{window.SpideyNativeTts?.stop()}catch{}
  try{if('speechSynthesis'in window)window.speechSynthesis.cancel()}catch{}
  setSpeechUI(false);
 }
+function browserSpeak(text){
+ if(!('speechSynthesis'in window)||!('SpeechSynthesisUtterance'in window)){
+  const status=$('#aiStatus');if(status)status.textContent='No Android/browser speech engine is available. Install voice data in Android Text-to-speech settings.';return false;
+ }
+ try{
+  const synth=window.speechSynthesis;synth.cancel();synth.resume();loadTtsVoices();
+  const u=new SpeechSynthesisUtterance(text),hindi=/[\u0900-\u097F]/.test(text);
+  u.lang=hindi?'hi-IN':(selectedVoiceLang||'en-IN');u.rate=cfg.rate;u.pitch=.96;u.volume=1;
+  const voice=ttsVoices.find(v=>v.name===selectedVoice)||
+   ttsVoices.find(v=>hindi?/^hi/i.test(v.lang):/^en-IN$/i.test(v.lang))||
+   ttsVoices.find(v=>hindi?/^hi/i.test(v.lang):/^en/i.test(v.lang));
+  if(voice){u.voice=voice;u.lang=voice.lang||u.lang}
+  u.onstart=()=>{setSpeechUI(true);const s=$('#aiStatus');if(s)s.textContent='Speaking • '+(voice?voice.name:'system voice')};
+  u.onend=()=>{setSpeechUI(false);const s=$('#aiStatus');if(s)s.textContent='JARVIS voice ready.'};
+  u.onerror=e=>{setSpeechUI(false);const s=$('#aiStatus');if(s)s.textContent='Browser speech failed: '+(e.error||'unknown')+'. Check Android Text-to-speech settings.';logEvent('Browser speech error: '+(e.error||'unknown'))};
+  synth.speak(u);setTimeout(()=>{if(synth.paused)synth.resume()},180);return true;
+ }catch(e){setSpeechUI(false);const s=$('#aiStatus');if(s)s.textContent='Speech start failed: '+(e.message||'unknown');return false}
+}
 function say(t){
- if(!cfg.voice)return;
- const text=String(t||'').trim();if(!text)return;
+ if(!cfg.voice)return;const text=String(t||'').trim();if(!text)return;
+ lastSpeechText=text;nativeSpeechPending=false;nativeSpeechStarted=false;
  const status=$('#aiStatus'),native=window.SpideyNativeTts;
  if(native&&typeof native.speak==='function'){
   try{
    if(selectedVoice&&native.setVoice)native.setVoice(selectedVoice);
-   const result=native.speak(text,Number(cfg.rate)||1,.94);
-   if(result==='QUEUED'){if(status)status.textContent='JARVIS voice queued…';return}
-   if(result!=='UNAVAILABLE'&&result!=='NOT_READY'&&result!=='ERROR'){if(status)status.textContent='JARVIS voice status: '+result;return}
-  }catch(e){if(status)status.textContent='Android voice unavailable; trying device speech: '+(e.message||'unknown')}
+   const language=/[\u0900-\u097F]/.test(text)?'hi-IN':(selectedVoiceLang||'en-IN');
+   const result=typeof native.speakLocalized==='function'
+    ?native.speakLocalized(text,Number(cfg.rate)||1,.96,language)
+    :native.speak(text,Number(cfg.rate)||1,.96);
+   if(result==='QUEUED'){nativeSpeechPending=true;if(status)status.textContent='Android voice queued…';return}
+   if(status)status.textContent='Android voice unavailable ('+result+'); using device voice.';
+  }catch(e){if(status)status.textContent='Android voice error: '+(e.message||'unknown')+'; trying browser speech.'}
  }
- if(!('speechSynthesis'in window)||!('SpeechSynthesisUtterance'in window)){
-  if(status)status.textContent='Speech output unavailable. Enable an Android Text-to-speech engine in system settings.';return;
- }
- try{
-  const synth=window.speechSynthesis;synth.cancel();synth.resume();loadTtsVoices();
-  const u=new SpeechSynthesisUtterance(text);u.lang=/[\u0900-\u097F]/.test(text)?'hi-IN':'en-IN';u.rate=cfg.rate;u.pitch=.94;u.volume=1;
-  const voice=ttsVoices.find(v=>v.name===selectedVoice)||ttsVoices.find(v=>/^en-IN$/i.test(v.lang))||ttsVoices.find(v=>/^en-(GB|US)$/i.test(v.lang))||ttsVoices.find(v=>/^en/i.test(v.lang));
-  if(voice)u.voice=voice;
-  u.onstart=()=>{setSpeechUI(true);if(status)status.textContent='JARVIS speaking • '+(voice?voice.name:'system voice')};
-  u.onend=()=>{setSpeechUI(false);if(status)status.textContent='JARVIS voice ready.'};
-  u.onerror=e=>{setSpeechUI(false);if(status)status.textContent='Speech error: '+(e.error||'unknown')+'. Check Android Text-to-speech settings.';logEvent('Speech output error: '+(e.error||'unknown'))};
-  synth.speak(u);setTimeout(()=>{if(synth.paused)synth.resume()},150);
- }catch(e){setSpeechUI(false);if(status)status.textContent='Unable to start voice: '+(e.message||'unknown error')}
+ browserSpeak(text);
 }
 window.onSpideyTtsState=function(state){
  const s=$('#aiStatus');
- if(state==='started'){setSpeechUI(true);if(s)s.textContent='JARVIS speaking through Android Text-to-speech.'}
- else if(state==='done'){setSpeechUI(false);if(s)s.textContent='JARVIS voice ready.'}
- else if(state==='error'){setSpeechUI(false);if(s)s.textContent='Android Text-to-speech failed. Check that a speech engine and voice data are installed.'}
+ if(state==='started'){nativeSpeechPending=false;nativeSpeechStarted=true;setSpeechUI(true);if(s)s.textContent='JARVIS speaking through Android Text-to-speech.'}
+ else if(state==='done'){nativeSpeechPending=false;nativeSpeechStarted=false;setSpeechUI(false);if(s)s.textContent='JARVIS voice ready.'}
+ else if(state==='error'){
+  setSpeechUI(false);const text=lastSpeechText,shouldFallback=nativeSpeechPending&&!nativeSpeechStarted;nativeSpeechPending=false;nativeSpeechStarted=false;
+  if(shouldFallback&&text){if(s)s.textContent='Android TTS failed; trying the installed browser voice.';browserSpeak(text)}
+  else if(s)s.textContent='Android Text-to-speech failed. Check installed voice data and media volume.';
+ }else if(state==='overlay-enabled'){const el=$('#overlayStatus');if(el)el.textContent='Floating JARVIS bubble is active. It pulses while speech is playing.'}
 };
 
 function tone(freq=520,duration=.12){if(!cfg.sound)return;try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;const c=new C(),o=c.createOscillator(),g=c.createGain();o.frequency.value=freq;o.type='sine';g.gain.setValueAtTime(.045,c.currentTime);g.gain.exponentialRampToValueAtTime(.001,c.currentTime+duration);o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+duration);o.onended=()=>c.close()}catch{}}
@@ -150,8 +164,13 @@ function runCoreCommand(t){
  return false;
 }
 async function command(raw){
- const t=raw.toLowerCase().normalize('NFKC').replace(/[़]/g,'').trim();if(!t)return;stopSpeech();addMsg('user',raw);
- let n=t.replace(/[०-९]/g,d=>String('०१२३४५६७८९'.indexOf(d))).match(/(?:set|change)?\s*power(?:\s+to)?\s*(\d{1,3})|पावर\s*(\d{1,3})/);if(n){setPower(Number(n[1]||n[2]));return}
+ const t=normalizeCommandText(raw);if(!t)return;
+ stopSpeech();
+ if(aiAbort){try{aiAbort.abort()}catch{}}
+ const requestId=++aiRequestSeq;
+ addMsg('user',raw);
+ let n=t.replace(/[०-९]/g,d=>String('०१२३४५६७८९'.indexOf(d))).match(/(?:set|change)?\s*power(?:\s+to)?\s*(\d{1,3})|पावर\s*(\d{1,3})/);
+ if(n){setPower(Number(n[1]||n[2]));return}
  if(runCoreCommand(t))return;
  if(runBilingualSystemCommand(t))return;
  if(runAdditionalCommand(t))return;
@@ -175,13 +194,21 @@ async function command(raw){
  if(t.includes('stop everything')||t==='stop')return stopAll();
  chatHistory.push({role:'user',content:raw});chatHistory=chatHistory.slice(-12);
  const endpoint=window.SPIDEY_AI_ENDPOINT||'https://spidey-ai-api.rgaur8321.workers.dev';
+ const controller=new AbortController();aiAbort=controller;
+ const timeout=setTimeout(()=>controller.abort(),18000);
  try{
-  $('#aiStatus').textContent='Contacting Cloudflare AI…';
-  const r=await fetch(endpoint+'/api/chat',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({message:raw,messages:chatHistory,context:{power,mode,heat:Math.round(window.SpideySuitHeat||0)}})});
-  const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||('Cloud AI request failed (HTTP '+r.status+').'));
+  $('#aiStatus').textContent='Connecting to Cloudflare AI…';
+  const r=await fetch(endpoint+'/api/chat',{method:'POST',headers:{'content-type':'application/json'},signal:controller.signal,body:JSON.stringify({message:raw,messages:chatHistory,context:{power,mode,heat:Math.round(window.SpideySuitHeat||0)}})});
+  const d=await r.json().catch(()=>({}));
+  if(requestId!==aiRequestSeq)return;
+  if(!r.ok)throw new Error(d.error||('Cloud AI request failed (HTTP '+r.status+').'));
   if(typeof d.reply!=='string'||!d.reply.trim())throw new Error(d.error||'Cloudflare AI returned an empty reply.');
   const answer=d.reply.trim();chatHistory.push({role:'assistant',content:answer});chatHistory=chatHistory.slice(-12);addMsg('bot',answer);say(answer);logEvent('Cloudflare AI response received');
- }catch(err){const answer='Cloudflare AI error: '+(err&&err.message?err.message:'Unable to reach the AI service.');addMsg('bot',answer);say('I could not reach my Cloudflare AI service. '+(err&&err.message?err.message:'Please try again.'));logEvent(answer);$('#aiStatus').textContent=answer}
+ }catch(err){
+  if(requestId!==aiRequestSeq)return;
+  const detail=err?.name==='AbortError'?'Timed out after 18 seconds. Check internet and Cloudflare Worker status.':(err&&err.message?err.message:'Unable to reach the AI service.');
+  const answer='Cloudflare AI error: '+detail;addMsg('bot',answer);say('I could not reach Cloudflare AI. '+detail);logEvent(answer);$('#aiStatus').textContent=answer;
+ }finally{clearTimeout(timeout);if(aiAbort===controller)aiAbort=null}
 }
 function stopListen(){listening=false;if(recognition){try{recognition.onend=null;recognition.stop()}catch{}recognition=null}$('#micState').textContent='MIC OFF';$('#listen').textContent='Start listening';$('#aiStatus').textContent='Microphone off.'}
 $('#stop').onclick=()=>{stopListen();stopSpeech()};
@@ -211,7 +238,7 @@ $('#listen').onclick=async()=>{
 };
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&listening)stopListen()});window.addEventListener('pagehide',stopListen);
 $('#power').oninput=e=>{setPower(e.target.value,true)};$('#power2').oninput=e=>{setPower(e.target.value,true)};$('#apply').onclick=()=>setPower(power);$('#apply2').onclick=()=>setPower(power);$$('[data-step]').forEach(b=>b.onclick=()=>setPower(power+(+b.dataset.step)));$$('[data-mode]').forEach(b=>b.onclick=()=>setMode(b.dataset.mode));$$('[data-action]').forEach(b=>b.onclick=()=>action(b.dataset.action));$$('#nav button').forEach(b=>b.onclick=()=>navigate(b.dataset.page));$('#report').onclick=report;$('#report2').onclick=report;$('#systemsGrid')?.addEventListener('click',e=>{const b=e.target.closest('[data-system]');if(!b)return;const id=b.dataset.system,on=toggleSystem(id);const item=systemCatalog.find(x=>x[0]===id);announce(item[1]+' '+(on?'online':'offline')+'.');});$('[data-layer]').forEach(b=>b.onclick=()=>setAnatomyLayer(b.dataset.layer,!b.classList.contains('active')));$('#clearLog').onclick=()=>{$('#eventHistory').innerHTML='';events.length=0;renderEvents()};$('#chatForm').onsubmit=e=>{e.preventDefault();const v=$('#chatInput').value.trim();if(v){$('#chatInput').value='';command(v)}};
-$('#voiceReply').onchange=e=>cfg.voice=e.target.checked;$('#soundFx').onchange=e=>cfg.sound=e.target.checked;$('#reducedMotion').onchange=e=>{cfg.reduced=e.target.checked;document.body.classList.toggle('reduced',cfg.reduced)};$('#speechRate').oninput=e=>cfg.rate=+e.target.value;$('#recognitionLanguage')?.addEventListener('change',e=>{try{localStorage.setItem('spidey-recognition-language',e.target.value)}catch{};if(listening){stopListen();$('#listen').click()}});$('#voiceChoice')?.addEventListener('change',e=>{selectedVoice=e.target.value;try{localStorage.setItem('spidey-voice-name',selectedVoice)}catch{}try{window.SpideyNativeTts?.setVoice(selectedVoice)}catch{}if(selectedVoice)announce('Voice changed to '+selectedVoice+'.');});$('#enableOverlay')?.addEventListener('click',()=>{try{const result=window.SpideyNativeTts?.enableFloatingBubble?.()||'UNAVAILABLE';$('#overlayStatus').textContent=result==='PERMISSION_REQUIRED'?'Allow Display over other apps in Android settings, return here, then tap Enable again.':result==='ENABLED'?'Floating JARVIS bubble enabled. It animates while JARVIS speaks.':'Floating bubble is supported in the Android APK only.'}catch(e){$('#overlayStatus').textContent='Overlay setup failed: '+(e.message||'unknown')}});$('#disableOverlay')?.addEventListener('click',()=>{try{window.SpideyNativeTts?.disableFloatingBubble?.();$('#overlayStatus').textContent='Floating JARVIS bubble disabled.'}catch(e){$('#overlayStatus').textContent='Unable to disable bubble.'}});$('#testSound').onclick=()=>tone(660,.25);$('#testVoice').onclick=()=>{if(!cfg.voice){cfg.voice=true;$('#voiceReply').checked=true}stopSpeech();$('#aiStatus').textContent='Testing your selected Android voice…';say('JARVIS voice test. Voice output is active.');};$('#resetApp').onclick=()=>{clearInterval(hyperTimer);clearInterval(cooldownTimer);clearInterval(activeTimer);hyperEnds=cooldownEnds=activeEnds=0;webs=8;shield=100;setMode('Healing',true);$('#webValue').textContent='8 / 8';$('#shieldValue').textContent='100%';$('#coolValue').textContent='Ready';$('#modeTimer').textContent='READY';$('#modeTimer2').textContent='READY';announce('Simulation reset to default settings.')};
+$('#voiceReply').onchange=e=>cfg.voice=e.target.checked;$('#soundFx').onchange=e=>cfg.sound=e.target.checked;$('#reducedMotion').onchange=e=>{cfg.reduced=e.target.checked;document.body.classList.toggle('reduced',cfg.reduced)};$('#speechRate').oninput=e=>cfg.rate=+e.target.value;$('#recognitionLanguage')?.addEventListener('change',e=>{try{localStorage.setItem('spidey-recognition-language',e.target.value)}catch{};if(listening){stopListen();$('#listen').click()}});$('#voiceChoice')?.addEventListener('change',e=>{selectedVoice=e.target.value;selectedVoiceLang=e.target.selectedOptions?.[0]?.dataset.lang||'';try{localStorage.setItem('spidey-voice-name',selectedVoice)}catch{}try{window.SpideyNativeTts?.setVoice(selectedVoice)}catch{}if(selectedVoice)announce('Voice changed to '+selectedVoice+'.');});$('#enableOverlay')?.addEventListener('click',()=>{try{const result=window.SpideyNativeTts?.enableFloatingBubble?.()||'UNAVAILABLE';$('#overlayStatus').textContent=result==='PERMISSION_REQUIRED'?'Allow Display over other apps in Android settings, return here, then tap Enable again.':result==='ENABLED'?'Floating JARVIS bubble enabled. It animates while JARVIS speaks.':'Floating bubble is supported in the Android APK only.'}catch(e){$('#overlayStatus').textContent='Overlay setup failed: '+(e.message||'unknown')}});$('#disableOverlay')?.addEventListener('click',()=>{try{window.SpideyNativeTts?.disableFloatingBubble?.();$('#overlayStatus').textContent='Floating JARVIS bubble disabled.'}catch(e){$('#overlayStatus').textContent='Unable to disable bubble.'}});$('#testCloudAi')?.addEventListener('click',()=>command('Reply with: SPIDEY Cloudflare AI connection test successful.'));$('#testSound').onclick=()=>tone(660,.25);$('#testVoice').onclick=()=>{if(!cfg.voice){cfg.voice=true;$('#voiceReply').checked=true}stopSpeech();$('#aiStatus').textContent='Testing Android TTS; browser voice is the fallback…';say('JARVIS voice test. If a speech engine is available, you should hear this sentence.');};$('#resetApp').onclick=()=>{clearInterval(hyperTimer);clearInterval(cooldownTimer);clearInterval(activeTimer);hyperEnds=cooldownEnds=activeEnds=0;webs=8;shield=100;setMode('Healing',true);$('#webValue').textContent='8 / 8';$('#shieldValue').textContent='100%';$('#coolValue').textContent='Ready';$('#modeTimer').textContent='READY';$('#modeTimer2').textContent='READY';announce('Simulation reset to default settings.')};
 
 /* Persistent fictional avatar-integrity simulation */
 const integrityStoreKey='spidey-avatar-sim-v1';
